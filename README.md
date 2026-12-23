@@ -1,6 +1,6 @@
 # Ciptain
 
-Toko template undangan digital dan portofolio. Dibuat dengan Next.js, Tailwind CSS, dan PostgreSQL (Neon).
+Undangan pernikahan digital yang diisi sendiri oleh pembeli. Dibuat dengan Next.js, Tailwind CSS, dan PostgreSQL (Neon).
 
 ## Menjalankan di komputer
 
@@ -9,9 +9,19 @@ npm install
 npm run dev
 ```
 
-Buka http://localhost:3000. Tanpa akun apa pun, Ciptain memakai database lokal di folder `.data` dan mengisinya dengan template contoh. Akun admin contoh ada di `.env.local`, di baris `ADMIN_EMAIL` dan `ADMIN_PASSWORD`.
+Buka http://localhost:3000. Tanpa akun apa pun, Ciptain memakai database lokal di folder `.data` dan mengisinya dengan tiga template dan tiga paket. Akun admin contoh ada di `.env.local`, di baris `ADMIN_EMAIL` dan `ADMIN_PASSWORD`.
 
 Kalau ingin mulai dari awal, hentikan Ciptain, hapus folder `.data`, lalu jalankan lagi.
+
+## Alurnya
+
+1. Pembeli memilih template, mengisi data acara, dan melihat pratinjau bertanda air tanpa login.
+2. Setelah masuk, undangan tersimpan sebagai **Draf**. Pembeli memilih paket, lalu menekan **Pesan lewat WhatsApp** (**Menunggu bayar**).
+3. Admin mencocokkan mutasi, lalu memilih **Verifikasi** atau **Tolak** di `/admin/orders`. Setelah diverifikasi, undangan **Aktif**.
+4. Pembeli menempel daftar tamu dan mengirim link tiap tamu lewat WhatsApp. Tamu mengisi kehadiran dan ucapan dari link itu.
+5. Undangan **Berakhir** setelah masa aktif paketnya lewat, dihitung dari tanggal acara.
+
+Link tamu dari `localhost` hanya bisa dibuka di komputer yang sama.
 
 ## Menghubungkan Neon
 
@@ -31,7 +41,7 @@ Isi semua baris di `.env.example` pada pengaturan server, termasuk `BETTER_AUTH_
 
 | Perintah | Guna |
 |---|---|
-| `npm test` | Uji fungsi harga, nomor HP, dan pengaman isian |
+| `npm test` | Uji isi undangan, daftar tamu, masa aktif, harga, dan pengaman isian |
 | `npm run lint` | Periksa kode |
 | `npm run build` | Buat versi untuk server |
 | `npm run db:generate` | Buat file migrasi setelah mengubah `src/db/schema.js` |
@@ -40,6 +50,7 @@ Isi semua baris di `.env.example` pada pengaturan server, termasuk `BETTER_AUTH_
 
 - `src/app`: halaman toko, akun pembeli, dan admin
 - `src/components`: tampilan
+- `src/components/undangan` dan `src/lib/desain.js`: desain undangan dan warnanya
 - `src/actions`: perubahan data. Izin dan isian selalu diperiksa di sini
 - `src/lib`: login, gambar, format, dan pembacaan data
 - `src/db` dan `drizzle`: susunan tabel dan migrasinya
