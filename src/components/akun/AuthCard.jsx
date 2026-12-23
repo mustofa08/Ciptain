@@ -14,7 +14,7 @@ export default function AuthCard({
   footer,
 }) {
   return (
-    <div className="flex flex-col items-center bg-utama-muda px-4 pb-16 pt-8 md:min-h-[calc(100vh-68px)]">
+    <div className="flex flex-col items-center px-4 pb-16 pt-8">
       <Maskot pose="slime-sapa" className="relative -mb-[9px] w-32" />
       <div className="w-full max-w-md rounded-[28px] bg-white p-6 sm:p-8">
         <h1 className="text-center text-2xl font-extrabold tracking-tight">{title}</h1>

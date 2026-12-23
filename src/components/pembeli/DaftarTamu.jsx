@@ -273,7 +273,7 @@ export default function DaftarTamu({
       />
 
       {active && next && (
-        <section className="flex flex-col gap-4 rounded-[20px] bg-utama-muda p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-4 rounded-[20px] bg-lembut p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
             <p className="text-sm text-teks-soft">
               Berikutnya, sisa {count("Belum dikirim")} tamu belum dikirim

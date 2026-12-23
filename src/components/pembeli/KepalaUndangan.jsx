@@ -31,7 +31,7 @@ export default function KepalaUndangan({ id, slug, title, status }) {
           <ExternalLink size={18} aria-hidden="true" /> Buka undangan
         </a>
       </div>
-      <nav aria-label="Bagian undangan" className="mt-3 flex border-b">
+      <nav aria-label="Bagian undangan" className="mt-3 flex border-b border-[#c3d9e9]">
         {tabs.map((tab) => (
           <NavLink
             key={tab.to}
