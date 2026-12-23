@@ -1,35 +1,31 @@
-import { displayPrice } from "./format.js";
+import { formatRupiah } from "./format.js";
 
 export const ADMIN_WA = "6281515434168";
 
 export const ORDER_STATUS = {
-  PENDING: "Menunggu Pembayaran",
-  PROCESS: "Diproses",
-  DONE: "Selesai",
+  PENDING: "Menunggu bayar",
+  PAID: "Lunas",
+  REJECTED: "Ditolak",
   CANCELLED: "Dibatalkan",
 };
 
 export const ORDER_STATUSES = Object.values(ORDER_STATUS);
 
-export const PAYMENT_METHODS = ["Transfer Bank", "QRIS", "GoPay", "OVO", "Dana"];
+export const orderCode = (number) => `CPT-${String(number).padStart(4, "0")}`;
 
 export function whatsappLink(phone, message) {
   const query = message ? `?text=${encodeURIComponent(message)}` : "";
   return `https://wa.me/${phone}${query}`;
 }
 
-export function orderMessage(order) {
-  return [
-    "Halo Admin, saya ingin konfirmasi pesanan di *Ciptain*.",
+export const orderMessage = (order) =>
+  [
+    `Halo Ciptain, saya mau bayar pesanan *${orderCode(order.number)}*.`,
     "",
-    "*Detail pesanan*",
+    `Undangan: ${order.title}`,
+    `Paket: ${order.plan.name}`,
+    `Total: ${formatRupiah(order.price)}`,
     `Nama: ${order.customerName}`,
-    `Email: ${order.customerEmail}`,
-    `WhatsApp: ${order.customerPhone}`,
-    `Template: ${order.templateName}`,
-    `Harga: ${displayPrice(order.price)}`,
-    `Pembayaran: ${order.paymentMethod}`,
     "",
-    `Catatan: ${order.note || "-"}`,
+    "Mohon dikirim QRIS atau nomor rekeningnya.",
   ].join("\n");
-}

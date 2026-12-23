@@ -7,7 +7,7 @@ import { imageType } from "./image-type.js";
 
 const LOCAL_DIR = path.join(process.cwd(), ".data", "uploads");
 const MAX_BYTES = 4 * 1024 * 1024;
-const KEY = /^(templates|avatars)\/[a-zA-Z0-9-]+\.(png|jpg|webp|gif)$/;
+const KEY = /^(templates|avatars|undangan)\/[a-zA-Z0-9-]+\.(png|jpg|webp|gif)$/;
 const TYPES = { png: "image/png", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif" };
 
 const useS3 = !!process.env.AWS_ENDPOINT_URL_S3;

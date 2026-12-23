@@ -7,6 +7,14 @@ export function text(value, label, { max = 200, required = true } = {}) {
   return clean;
 }
 
+export function wholeNumber(value, label, { min, max }) {
+  const number = Number(value);
+  if (!Number.isInteger(number) || number < min || number > max) {
+    throw new UserError(`${label} harus angka ${min} sampai ${max}.`);
+  }
+  return number;
+}
+
 export function oneOf(value, options, label) {
   if (!options.includes(value)) throw new UserError(`${label} tidak dikenal.`);
   return value;

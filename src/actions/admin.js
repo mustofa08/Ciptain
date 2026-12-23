@@ -3,24 +3,27 @@ import { randomBytes } from "node:crypto";
 import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { categories, orderLogs, orders, subcategories, templates, user } from "@/db/schema";
+import {
+  categories,
+  invitations,
+  orderLogs,
+  orders,
+  packages,
+  subcategories,
+  templates,
+  user,
+} from "@/db/schema";
+import { isDesign } from "@/lib/desain";
 import { pgCode, run, UserError } from "@/lib/errors";
-import { parsePrice } from "@/lib/format";
-import { ORDER_STATUSES } from "@/lib/orders";
+import { parsePrice, slugify } from "@/lib/format";
+import { ORDER_STATUS } from "@/lib/orders";
 import { assertAdmin } from "@/lib/session";
 import { removeImage, saveImage } from "@/lib/storage";
-import { oneOf, text, uuid } from "@/lib/validasi";
+import { activeUntil, STATUS } from "@/lib/undangan";
+import { oneOf, text, uuid, wholeNumber } from "@/lib/validasi";
 
 const MAX_PRICE = 1_000_000_000;
 const refresh = () => revalidatePath("/", "layout");
-
-const slug = (name) =>
-  name
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 50);
 
 /** Mengubah error Postgres yang memang mungkin terjadi menjadi pesan yang jelas. */
 async function explain(messages, task) {
@@ -37,8 +40,9 @@ async function explain(messages, task) {
 export async function saveTemplate(id, formData) {
   return run(async () => {
     await assertAdmin();
-    const price = parsePrice(formData.get("price"));
-    if (price <= 0 || price > MAX_PRICE) throw new UserError("Harga tidak valid.");
+    const design = formData.get("design");
+    const palette = formData.get("palette");
+    if (!isDesign(design, palette)) throw new UserError("Pilih desain dan warnanya.");
     const row = {
       name: text(formData.get("name"), "Nama template", { max: 100 }),
       description: text(formData.get("description"), "Deskripsi", { max: 2000, required: false }),
@@ -46,7 +50,8 @@ export async function saveTemplate(id, formData) {
       subcategoryId: formData.get("subcategoryId")
         ? uuid(formData.get("subcategoryId"), "Subkategori")
         : null,
-      price,
+      design,
+      palette,
       isActive: formData.get("isActive") === "on",
       updatedAt: new Date(),
     };
@@ -72,18 +77,20 @@ export async function saveTemplate(id, formData) {
       if (!old) throw new UserError("Template ini sudah dihapus.");
     }
     const file = formData.get("file");
-    const uploaded = !old || file?.size ? await saveImage("templates", file) : null;
+    const uploaded = file?.size ? await saveImage("templates", file) : null;
+    const dropImage = formData.get("dropImage") === "on";
+    const image = uploaded ?? (dropImage ? null : (old?.image ?? null));
     try {
       await explain({ 23503: "Kategori itu sudah dihapus. Muat ulang halaman." }, () =>
         old
           ? db
               .update(templates)
-              .set(uploaded ? { ...row, image: uploaded } : row)
+              .set({ ...row, image })
               .where(eq(templates.id, old.id))
           : db.insert(templates).values({
               ...row,
-              id: `${slug(row.name) || "template"}-${randomBytes(3).toString("hex")}`,
-              image: uploaded,
+              id: `${slugify(row.name) || "template"}-${randomBytes(3).toString("hex")}`,
+              image,
             }),
       );
     } catch (err) {
@@ -91,7 +98,7 @@ export async function saveTemplate(id, formData) {
       throw err;
     }
     // Gambar lama baru dihapus setelah gambar pengganti benar-benar tersimpan.
-    if (old && uploaded) await removeImage(old.image);
+    if (old?.image && old.image !== image) await removeImage(old.image);
     refresh();
   });
 }
@@ -159,22 +166,88 @@ export async function deleteSubcategory(id) {
   });
 }
 
+/* ---------- Paket ---------- */
+
+export async function savePackage(id, form) {
+  return run(async () => {
+    await assertAdmin();
+    const price = parsePrice(form?.price);
+    if (price <= 0 || price > MAX_PRICE) throw new UserError("Harga tidak valid.");
+    const row = {
+      name: text(form.name, "Nama paket", { max: 40 }),
+      price,
+      guestLimit: form.guestLimit
+        ? wholeNumber(form.guestLimit, "Batas tamu", { min: 1, max: 100_000 })
+        : null,
+      photoLimit: wholeNumber(form.photoLimit, "Batas foto", { min: 0, max: 100 }),
+      activeDays: wholeNumber(form.activeDays, "Lama aktif", { min: 1, max: 3650 }),
+      hasGift: form.hasGift === true,
+      isActive: form.isActive === true,
+    };
+    if (id) {
+      const changed = await db
+        .update(packages)
+        .set(row)
+        .where(eq(packages.id, uuid(id, "Paket")))
+        .returning({ id: packages.id });
+      if (!changed.length) throw new UserError("Paket tidak ditemukan.");
+    } else await db.insert(packages).values(row);
+    refresh();
+  });
+}
+
 /* ---------- Pesanan ---------- */
 
-export async function setOrderStatus(id, status) {
+const DECISIONS = {
+  verifikasi: { from: ORDER_STATUS.PENDING, to: ORDER_STATUS.PAID },
+  tolak: { from: ORDER_STATUS.PENDING, to: ORDER_STATUS.REJECTED },
+  batal: { from: ORDER_STATUS.PAID, to: ORDER_STATUS.PENDING },
+};
+
+/** Status pesanan dan undangannya selalu berubah bersamaan. */
+export async function decideOrder(id, decision, reason) {
   return run(async () => {
     const admin = await assertAdmin();
-    uuid(id, "Pesanan");
-    oneOf(status, ORDER_STATUSES, "Status");
+    const { from, to } = DECISIONS[oneOf(decision, Object.keys(DECISIONS), "Pilihan")];
+    const rejectReason = decision === "tolak" ? text(reason, "Alasan", { max: 300 }) : "";
+    const byId = eq(orders.id, uuid(id, "Pesanan"));
+
     await db.transaction(async (tx) => {
-      const [order] = await tx.select().from(orders).where(eq(orders.id, id)).for("update");
-      if (!order) throw new UserError("Pesanan tidak ditemukan.");
-      if (order.status === status) return;
-      await tx.update(orders).set({ status }).where(eq(orders.id, id));
+      const [found] = await tx.select().from(orders).where(byId);
+      if (!found) throw new UserError("Pesanan tidak ditemukan.");
+      // Undangan selalu dikunci lebih dulu, sama seperti di sisi pembeli.
+      const [invitation] = found.invitationId
+        ? await tx
+            .select()
+            .from(invitations)
+            .where(eq(invitations.id, found.invitationId))
+            .for("update")
+        : [];
+      const [order] = await tx.select().from(orders).where(byId).for("update");
+      if (order.status !== from) {
+        throw new UserError(`Pesanan ini sudah berstatus ${order.status}. Muat ulang halaman.`);
+      }
+      if (!invitation && to === ORDER_STATUS.PAID) {
+        throw new UserError("Undangannya sudah dihapus pembeli, jadi tidak bisa diaktifkan.");
+      }
+
+      await tx.update(orders).set({ status: to, rejectReason }).where(byId);
+      if (invitation) {
+        const changes = {
+          [ORDER_STATUS.PAID]: () => ({
+            status: STATUS.ACTIVE,
+            plan: order.plan,
+            activeUntil: activeUntil(invitation.content, order.plan.activeDays),
+          }),
+          [ORDER_STATUS.PENDING]: () => ({ status: STATUS.PENDING, plan: null, activeUntil: null }),
+          [ORDER_STATUS.REJECTED]: () => ({ status: STATUS.DRAFT }),
+        }[to]();
+        await tx.update(invitations).set(changes).where(eq(invitations.id, invitation.id));
+      }
       await tx.insert(orderLogs).values({
-        orderId: id,
+        orderId: order.id,
         oldStatus: order.status,
-        newStatus: status,
+        newStatus: to,
         changedBy: admin.name,
       });
     });
@@ -208,11 +281,14 @@ export async function deleteUser(id) {
   return run(async () => {
     const admin = await assertAdmin();
     notSelf(admin, id);
-    const [gone] = await db
-      .delete(user)
-      .where(eq(user.id, text(id, "Pengguna")))
-      .returning({ image: user.image });
+    text(id, "Pengguna");
+    const photos = await db
+      .select({ photos: invitations.photos })
+      .from(invitations)
+      .where(eq(invitations.userId, id));
+    const [gone] = await db.delete(user).where(eq(user.id, id)).returning({ image: user.image });
     if (gone?.image?.startsWith("avatars/")) await removeImage(gone.image);
+    if (gone) await Promise.all(photos.flatMap((row) => row.photos).map(removeImage));
     refresh();
   });
 }

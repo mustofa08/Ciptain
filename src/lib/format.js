@@ -28,6 +28,16 @@ export function formatDate(value) {
   });
 }
 
+/** "Rani & Bagas" menjadi "rani-bagas", untuk alamat halaman. */
+export const slugify = (text) =>
+  text
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .slice(0, 50)
+    .replace(/^-|-$/g, "");
+
 /** Merapikan nomor HP Indonesia menjadi 62xxxxxxxxxx. Null kalau tidak valid. */
 export function normalizePhone(value) {
   let digits = String(value ?? "").replace(/\D/g, "");

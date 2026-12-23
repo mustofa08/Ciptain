@@ -1,6 +1,6 @@
-// Menyiapkan .env.local, tabel, dan data contoh. Aman dijalankan berulang kali.
+// Menyiapkan .env.local, tabel, dan akun admin lokal. Aman dijalankan berulang kali.
 import { randomBytes } from "node:crypto";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import "./env.mjs";
 
 if (process.env.VERCEL) process.exit(0);
@@ -24,7 +24,7 @@ function fillEnv() {
   writeFileSync(".env.local", env);
 }
 
-async function seed(db) {
+async function createAdmin(db) {
   const { betterAuth } = await import("better-auth");
   const { eq } = await import("drizzle-orm");
   const { authOptions } = await import("../src/lib/auth-options.js");
@@ -39,38 +39,6 @@ async function seed(db) {
     },
   });
   await db.update(t.user).set({ role: "admin", emailVerified: true }).where(eq(t.user.id, user.id));
-
-  const [undangan, portofolio] = await db
-    .insert(t.categories)
-    .values([{ name: "Undangan" }, { name: "Portofolio" }])
-    .returning();
-  const [nikah, ultah] = await db
-    .insert(t.subcategories)
-    .values([
-      { name: "Pernikahan", categoryId: undangan.id },
-      { name: "Ulang tahun", categoryId: undangan.id },
-    ])
-    .returning();
-
-  mkdirSync(".data/uploads/templates", { recursive: true });
-  copyFileSync("src/assets/sample1.png", ".data/uploads/templates/contoh-1.png");
-  copyFileSync("src/assets/sample2.png", ".data/uploads/templates/contoh-2.png");
-  const item = (id, name, category, sub, price, image) => ({
-    id,
-    name,
-    description: "Template contoh untuk mencoba toko di komputer lokal.",
-    categoryId: category.id,
-    subcategoryId: sub?.id ?? null,
-    price,
-    image: `templates/contoh-${image}.png`,
-  });
-  await db
-    .insert(t.templates)
-    .values([
-      item("contoh-pernikahan", "Contoh Pernikahan", undangan, nikah, 99000, 1),
-      item("contoh-ulang-tahun", "Contoh Ulang Tahun", undangan, ultah, 79000, 2),
-      item("contoh-portofolio", "Contoh Portofolio", portofolio, null, 149000, 1),
-    ]);
 }
 
 const { connect, lockLocalDatabase } = await import("../src/db/connect.js");
@@ -93,7 +61,7 @@ const { migrate } = local
 await migrate(db, { migrationsFolder: "drizzle" });
 if (local && !process.argv.includes("--migrasi")) {
   const { user } = await import("../src/db/schema.js");
-  if ((await db.select({ id: user.id }).from(user).limit(1)).length === 0) await seed(db);
+  if ((await db.select({ id: user.id }).from(user).limit(1)).length === 0) await createAdmin(db);
   console.log(
     "Database lokal siap. Akun admin ada di .env.local (ADMIN_EMAIL dan ADMIN_PASSWORD).",
   );
