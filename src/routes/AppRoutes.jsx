@@ -1,89 +1,81 @@
-import React from "react";
-import { Routes, Route, Outlet } from "react-router-dom";
+import React, { lazy, Suspense, useEffect } from "react";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 
 import HomeLayout from "../layouts/HomeLayout";
-import AdminLayout from "../layouts/AdminLayout";
 import ProtectedRoute from "../components/ProtectedRoute";
-
+import { Loading } from "../components/ui";
 import Home from "../pages/Home";
 import Shop from "../pages/Shop";
-import Login from "../pages/auth/Login";
-import Signup from "../pages/auth/Signup";
-import TemplatePreview from "../pages/TemplatePriview";
-
-import UserDashboard from "../pages/user/UserDashboard";
-import Order from "../pages/user/Order";
-
-import AdminDashboard from "../pages/admin/AdminDashboard";
-import ManageTemplates from "../pages/admin/ManageTemplates";
-import AdminOrders from "../pages/admin/AdminOrders";
-import ManageUsers from "../pages/admin/ManageUsers";
-import Settings from "../pages/admin/Settings";
-
+import TemplateDetail from "../pages/products/TemplateDetail";
 import NotFound from "../pages/NotFound";
 
-/* ===== USER WRAPPER (INLINE LAYOUT) ===== */
-function UserWrapper() {
-  return (
-    <div className="min-h-screen bg-gray-50">
-      <Outlet />
-    </div>
-  );
+const Login = lazy(() => import("../pages/auth/Login"));
+const Signup = lazy(() => import("../pages/auth/Signup"));
+const ForgotPassword = lazy(() => import("../pages/auth/ForgotPassword"));
+const ResetPassword = lazy(() => import("../pages/auth/ResetPassword"));
+const UserDashboard = lazy(() => import("../pages/user/UserDashboard"));
+const Order = lazy(() => import("../pages/user/Order"));
+const AccountSettings = lazy(() => import("../pages/AccountSettings"));
+const AdminLayout = lazy(() => import("../layouts/AdminLayout"));
+const AdminDashboard = lazy(() => import("../pages/admin/AdminDashboard"));
+const AdminOrders = lazy(() => import("../pages/admin/AdminOrders"));
+const ManageTemplates = lazy(() => import("../pages/admin/ManageTemplates"));
+const ManageUsers = lazy(() => import("../pages/admin/ManageUsers"));
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }, [pathname]);
+  return null;
 }
+
+const userPage = (page) => <ProtectedRoute role="user">{page}</ProtectedRoute>;
 
 export default function AppRoutes() {
   return (
-    <Routes>
-      {/* 🌍 SEMUA ORANG */}
-      <Route element={<HomeLayout />}>
-        <Route path="/" element={<Home />} />
-        <Route path="/shop" element={<Shop />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+    <Suspense fallback={<Loading />}>
+      <ScrollToTop />
+      <Routes>
+        <Route element={<HomeLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/shop" element={<Shop />} />
+          <Route path="/template/:id" element={<TemplateDetail />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/signup" element={<Signup />} />
+          <Route path="/lupa-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
-        {/* redirect profile */}
+          <Route path="/user" element={userPage(<UserDashboard />)} />
+          <Route path="/user/order/:id" element={userPage(<Order />)} />
+          <Route
+            path="/user/profile"
+            element={userPage(
+              <div className="wadah py-10">
+                <AccountSettings />
+              </div>,
+            )}
+          />
+          <Route path="/user/orders" element={<Navigate to="/user" replace />} />
+          <Route path="/profile" element={<Navigate to="/user/profile" replace />} />
+          <Route path="*" element={<NotFound />} />
+        </Route>
+
         <Route
-          path="/profile"
+          path="/admin"
           element={
-            <ProtectedRoute>
-              <UserDashboard />
+            <ProtectedRoute role="admin">
+              <AdminLayout />
             </ProtectedRoute>
           }
-        />
-
-        <Route path="/template/:id" element={<TemplatePreview />} />
-      </Route>
-
-      {/* 👤 USER */}
-      <Route
-        path="/user"
-        element={
-          <ProtectedRoute role="user">
-            <UserWrapper />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<UserDashboard />} />
-        <Route path="order/:id" element={<Order />} />
-      </Route>
-
-      {/* 🛠 ADMIN */}
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute role="admin">
-            <AdminLayout />
-          </ProtectedRoute>
-        }
-      >
-        <Route index element={<AdminDashboard />} />
-        <Route path="templates" element={<ManageTemplates />} />
-        <Route path="orders" element={<AdminOrders />} />
-        <Route path="users" element={<ManageUsers />} />
-        <Route path="settings" element={<Settings />} />
-      </Route>
-
-      <Route path="*" element={<NotFound />} />
-    </Routes>
+        >
+          <Route index element={<AdminDashboard />} />
+          <Route path="templates" element={<ManageTemplates />} />
+          <Route path="orders" element={<AdminOrders />} />
+          <Route path="users" element={<ManageUsers />} />
+          <Route path="settings" element={<AccountSettings />} />
+        </Route>
+      </Routes>
+    </Suspense>
   );
 }

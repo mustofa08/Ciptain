@@ -1,212 +1,109 @@
-import React from "react";
-import { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { LoadError, Loading, PageHeader, StatTile, StatusBadge } from "../../components/ui";
+import { fetchAll } from "../../lib/db";
+import { displayPrice, formatDate, formatRupiah, parsePrice } from "../../lib/format";
+import { ORDER_STATUS } from "../../lib/orders";
 import { supabase } from "../../lib/supabaseClient";
-import { BarChart3, Users, FileText, Wallet, UserCog } from "lucide-react";
-import { motion } from "framer-motion";
+
+async function countRows(table, filters = {}) {
+  let query = supabase.from(table).select("*", { count: "exact", head: true });
+  for (const [column, value] of Object.entries(filters)) query = query.eq(column, value);
+  const { count, error } = await query;
+  if (error) throw error;
+  return count ?? 0;
+}
+
+async function loadDashboard() {
+  const [users, admins, templates, orders, pending, paidOrders, recent] = await Promise.all([
+    countRows("profiles", { role: "user" }),
+    countRows("profiles", { role: "admin" }),
+    countRows("templates"),
+    countRows("orders"),
+    countRows("orders", { status: ORDER_STATUS.PENDING }),
+    fetchAll(() =>
+      supabase.from("orders").select("id, price").eq("status", ORDER_STATUS.DONE).order("id"),
+    ),
+    supabase.from("orders").select("*").order("created_at", { ascending: false }).limit(10),
+  ]);
+  if (recent.error) throw recent.error;
+  const revenue = paidOrders.reduce((sum, order) => sum + parsePrice(order.price), 0);
+  return { users, admins, templates, orders, pending, revenue, recent: recent.data };
+}
 
 export default function AdminDashboard() {
-  const [stats, setStats] = useState({
-    users: 0,
-    admins: 0,
-    templates: 0,
-    orders: 0,
-    revenue: 0,
-  });
-  const [recentOrders, setRecentOrders] = useState([]);
+  const [data, setData] = useState(null);
+  const [failed, setFailed] = useState(false);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [{ count: userCount }, { count: adminCount }] = await Promise.all(
-          [
-            supabase
-              .from("profiles")
-              .select("*", { count: "exact", head: true })
-              .eq("role", "user"),
-            supabase
-              .from("profiles")
-              .select("*", { count: "exact", head: true })
-              .eq("role", "admin"),
-          ]
-        );
-
-        const [
-          { count: templateCount },
-          { data: orderData, error: orderError },
-        ] = await Promise.all([
-          supabase
-            .from("templates")
-            .select("*", { count: "exact", head: true }),
-          supabase
-            .from("orders")
-            .select("*")
-            .order("created_at", { ascending: false })
-            .limit(10),
-        ]);
-
-        if (orderError) throw orderError;
-
-        const totalRevenue =
-          orderData?.reduce((acc, order) => {
-            const num = parseInt(order.price.replace(/[^\d]/g, "")) || 0;
-            return order.status === "Selesai" ? acc + num : acc;
-          }, 0) || 0;
-
-        setStats({
-          users: userCount || 0,
-          admins: adminCount || 0,
-          templates: templateCount || 0,
-          orders: orderData?.length || 0,
-          revenue: totalRevenue,
-        });
-
-        setRecentOrders(orderData || []);
-      } catch (err) {
-        console.error("❌ Gagal memuat data dashboard:", err.message);
-      }
-    };
-
-    fetchData();
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      setData(await loadDashboard());
+    } catch (err) {
+      console.error("Gagal memuat ringkasan:", err);
+      setFailed(true);
+    }
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (failed) return <LoadError text="Ringkasan gagal dimuat" onRetry={load} />;
+  if (!data) return <Loading text="Memuat ringkasan..." />;
+
   return (
-    <div className="p-8 md:p-10 min-h-screen bg-gray-50">
-      {/* Header */}
-      <div className="mb-10 text-center md:text-left">
-        <h1 className="text-3xl font-extrabold text-blue-700 mb-2 flex items-center justify-center md:justify-start gap-2">
-          👑 Admin Dashboard
-        </h1>
-        <p className="text-gray-600 text-base md:text-lg">
-          Pantau pengguna, template, dan transaksi di platform <b>Ciptain</b> 💼
-        </p>
+    <>
+      <PageHeader title="Ringkasan" text="Pesanan, template, dan pengguna Ciptain." />
+
+      <div className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <StatTile
+          label="Pendapatan (selesai)"
+          value={formatRupiah(data.revenue)}
+          className="col-span-2 from-emerald-700 to-teal-700 lg:col-span-1"
+        />
+        <StatTile label="Total pesanan" value={data.orders} />
+        <StatTile
+          label="Menunggu pembayaran"
+          value={data.pending}
+          className="from-amber-700 to-orange-700"
+        />
+        <StatTile label="Template" value={data.templates} />
+        <StatTile label="Pengguna" value={data.users} />
+        <StatTile label="Admin" value={data.admins} />
       </div>
 
-      {/* Statistik Section */}
-      <section className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-12">
-        <StatCard
-          icon={Users}
-          title="Total Pengguna"
-          value={stats.users}
-          color="from-blue-500 to-blue-400"
-        />
-        <StatCard
-          icon={UserCog}
-          title="Total Admin"
-          value={stats.admins}
-          color="from-indigo-500 to-indigo-400"
-        />
-        <StatCard
-          icon={FileText}
-          title="Total Template"
-          value={stats.templates}
-          color="from-green-500 to-green-400"
-        />
-        <StatCard
-          icon={BarChart3}
-          title="Total Order"
-          value={stats.orders}
-          color="from-purple-500 to-purple-400"
-        />
-        <StatCard
-          icon={Wallet}
-          title="Pendapatan"
-          value={`Rp ${stats.revenue.toLocaleString("id-ID")}`}
-          color="from-yellow-500 to-orange-400"
-        />
-      </section>
-
-      {/* Order Terbaru */}
-      <motion.section
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.4 }}
-        className="bg-white border border-gray-200 rounded-3xl shadow-md p-6 md:p-8"
-      >
-        <h2 className="text-lg md:text-xl font-semibold text-gray-800 mb-6 flex items-center gap-2">
-          📦 Order Terbaru
-        </h2>
-
-        {recentOrders.length === 0 ? (
-          <p className="text-gray-500 text-center py-8 text-base">
-            Belum ada order yang masuk 😅
-          </p>
+      <section className="panel p-5 md:p-7">
+        <div className="mb-4 flex items-center justify-between gap-4">
+          <h2 className="text-lg">Pesanan terbaru</h2>
+          <Link to="/admin/orders" className="py-2 font-semibold text-utama hover:underline">
+            Lihat semua
+          </Link>
+        </div>
+        {data.recent.length === 0 ? (
+          <p className="py-8 text-center text-gray-600">Belum ada pesanan masuk.</p>
         ) : (
-          <div className="overflow-x-auto rounded-2xl border border-gray-100">
-            <table className="min-w-full text-sm text-left">
-              <thead>
-                <tr className="bg-gray-50 text-gray-700 font-semibold">
-                  <th className="px-5 py-3">Nama</th>
-                  <th className="px-5 py-3">Template</th>
-                  <th className="px-5 py-3">Harga</th>
-                  <th className="px-5 py-3">Metode</th>
-                  <th className="px-5 py-3">Status</th>
-                </tr>
-              </thead>
-              <tbody>
-                {recentOrders.map((order, index) => (
-                  <tr
-                    key={order.id || index}
-                    className="border-t border-gray-100 hover:bg-blue-50/40 transition"
-                  >
-                    <td className="px-5 py-3">{order.customer_name}</td>
-                    <td className="px-5 py-3">{order.template_name}</td>
-                    <td className="px-5 py-3">{order.price}</td>
-                    <td className="px-5 py-3">{order.payment_method}</td>
-                    <td className="px-5 py-3">
-                      <StatusBadge status={order.status} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="divide-y">
+            {data.recent.map((order) => (
+              <li
+                key={order.id}
+                className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold">{order.customer_name}</p>
+                  <p className="text-sm text-gray-600">
+                    {order.template_name}, {formatDate(order.created_at)}
+                  </p>
+                </div>
+                <div className="flex items-center gap-4">
+                  <span className="font-semibold tabular-nums">{displayPrice(order.price)}</span>
+                  <StatusBadge status={order.status} />
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
-      </motion.section>
-    </div>
-  );
-}
-
-/* 🔹 Komponen Status Badge */
-function StatusBadge({ status }) {
-  const statusMap = {
-    "Menunggu Pembayaran": "bg-yellow-100 text-yellow-700",
-    Diproses: "bg-sky-100 text-sky-700",
-    Selesai: "bg-green-100 text-green-700",
-    Dibatalkan: "bg-red-100 text-red-700",
-  };
-  return (
-    <span
-      className={`inline-block px-3 py-1.5 rounded-full text-xs font-medium ${
-        statusMap[status] || "bg-gray-100 text-gray-600"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
-
-/* 🔹 Komponen Kartu Statistik */
-function StatCard({ icon: Icon, title, value, color, subtitle }) {
-  return (
-    <motion.div
-      whileHover={{ scale: 1.04 }}
-      transition={{ type: "spring", stiffness: 300 }}
-      className={`bg-gradient-to-r ${color} text-white rounded-2xl shadow-lg px-5 py-5 flex flex-col justify-between h-[130px]`}
-    >
-      <div className="flex justify-between items-start">
-        <div>
-          <p className="text-sm opacity-90 font-medium">{title}</p>
-          <h3 className="text-2xl font-bold mt-1">{value}</h3>
-        </div>
-        <div className="bg-white/25 p-2.5 rounded-full">
-          <Icon size={22} />
-        </div>
-      </div>
-      {subtitle ? (
-        <p className="text-xs mt-2 opacity-90 italic">{subtitle}</p>
-      ) : (
-        <div className="h-3" />
-      )}
-    </motion.div>
+      </section>
+    </>
   );
 }

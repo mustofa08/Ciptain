@@ -1,15 +1,16 @@
 import React from "react";
 import { motion } from "framer-motion";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Home, ArrowLeftCircle } from "lucide-react";
-import logoIcon from "../assets/logo-icon.svg";
 
 export default function NotFound() {
+  const navigate = useNavigate();
+
   return (
-    <div className="flex flex-col items-center justify-center min-h-screen bg-gradient-to-b from-blue-50 via-white to-blue-100 px-6 text-center overflow-hidden">
+    <div className="flex flex-col items-center justify-center min-h-[80vh] relative bg-gradient-to-b from-blue-50 via-white to-blue-100 px-6 text-center overflow-hidden">
       {/* Logo */}
       <motion.img
-        src={logoIcon}
+        src="/logo-icon.svg"
         alt="Ciptain Logo"
         className="w-20 mb-6 drop-shadow-[0_0_25px_rgba(59,130,246,0.3)]"
         initial={{ opacity: 0, y: -30 }}
@@ -34,7 +35,7 @@ export default function NotFound() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.4 }}
       >
-        Halaman Tidak Ditemukan 😢
+        Halaman Tidak Ditemukan
       </motion.h2>
 
       <motion.p
@@ -43,9 +44,9 @@ export default function NotFound() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.6 }}
       >
-        Maaf, halaman yang kamu cari mungkin sudah dipindahkan atau tidak
-        tersedia. Yuk kembali ke beranda dan lanjut berkreasi dengan{" "}
-        <span className="text-blue-600 font-semibold">Ciptain</span> ✨
+        Maaf, halaman yang kamu cari mungkin sudah dipindahkan atau tidak tersedia. Yuk kembali ke
+        beranda dan lanjut berkreasi dengan{" "}
+        <span className="text-blue-600 font-semibold">Ciptain</span>.
       </motion.p>
 
       {/* Buttons */}
@@ -61,12 +62,13 @@ export default function NotFound() {
         >
           <Home size={20} /> Kembali ke Beranda
         </Link>
-        <Link
-          to={-1}
+        <button
+          type="button"
+          onClick={() => navigate(-1)}
           className="flex items-center gap-2 bg-white border border-gray-300 text-gray-700 px-6 py-3 rounded-full font-medium hover:bg-gray-50 hover:shadow-md transition-all duration-300"
         >
           <ArrowLeftCircle size={20} /> Halaman Sebelumnya
-        </Link>
+        </button>
       </motion.div>
 
       {/* Decorative Glow */}

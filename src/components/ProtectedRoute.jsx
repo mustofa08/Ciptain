@@ -1,33 +1,39 @@
 import React from "react";
-import { useAuth } from "../contexts/AuthContext";
-import { Navigate } from "react-router-dom";
+import { Navigate, useLocation } from "react-router-dom";
+import { useAuth } from "../hooks/useAuth";
+import { EmptyState, Loading } from "./ui";
 
 export default function ProtectedRoute({ children, role }) {
-  const { user, profile, loading } = useAuth();
+  const { user, profile, loading, reloadProfile, logout } = useAuth();
+  const location = useLocation();
 
-  // ⏳ Tunggu hingga user dan profile selesai dimuat
-  if (loading || (user && !profile)) {
+  if (loading) return <Loading text="Memeriksa akun..." />;
+
+  if (!user) {
+    return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />;
+  }
+
+  // Tanpa layar ini, akun yang profilnya gagal dimuat akan menunggu selamanya.
+  if (!profile) {
     return (
-      <div className="flex justify-center items-center min-h-screen text-gray-500">
-        Memeriksa akun...
+      <div className="wadah py-16">
+        <EmptyState
+          title="Profil akunmu belum bisa dimuat"
+          text="Coba lagi sebentar. Kalau masih gagal, keluar lalu masuk kembali, atau hubungi admin."
+        >
+          <button type="button" className="btn btn-utama" onClick={reloadProfile}>
+            Coba lagi
+          </button>
+          <button type="button" className="btn btn-garis" onClick={logout}>
+            Keluar
+          </button>
+        </EmptyState>
       </div>
     );
   }
 
-  // ❌ Belum login
-  if (!user) return <Navigate to="/login" replace />;
-
-  // ❌ Role tidak sesuai (misal role=admin tapi user.role=user)
-  if (role && profile?.role !== role) {
-    const redirectPath =
-      profile?.role === "admin"
-        ? "/admin"
-        : profile?.role === "user"
-        ? "/user"
-        : "/";
-    return <Navigate to={redirectPath} replace />;
+  if (role && profile.role !== role) {
+    return <Navigate to={profile.role === "admin" ? "/admin" : "/user"} replace />;
   }
-
-  // ✅ Role sesuai atau tidak ada role spesifik
   return children;
 }
