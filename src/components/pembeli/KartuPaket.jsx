@@ -15,15 +15,17 @@ export const planPoints = (plan) => [
 export default function KartuPaket({ plan }) {
   return (
     <>
-      <p className="text-lg font-semibold">{plan.name}</p>
-      <p className="mt-1 text-2xl font-bold text-utama">{formatRupiah(plan.price)}</p>
-      <ul className="mt-4 space-y-2 text-sm">
+      <p className="text-lg font-bold">{plan.name}</p>
+      <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums">
+        {formatRupiah(plan.price)}
+      </p>
+      <ul className="mt-5 space-y-2.5">
         {planPoints(plan).map(([point, included]) => (
-          <li key={point} className={`flex gap-2 ${included ? "" : "text-gray-500"}`}>
+          <li key={point} className={`flex gap-2 ${included ? "" : "text-teks-soft"}`}>
             {included ? (
-              <Check size={18} className="shrink-0 text-green-700" aria-hidden="true" />
+              <Check size={18} className="mt-0.5 shrink-0 text-utama" aria-hidden="true" />
             ) : (
-              <X size={18} className="shrink-0" aria-hidden="true" />
+              <X size={18} className="mt-0.5 shrink-0" aria-hidden="true" />
             )}
             <span>
               {!included && <span className="sr-only">Tidak termasuk: </span>}

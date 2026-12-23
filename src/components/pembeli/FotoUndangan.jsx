@@ -65,7 +65,7 @@ export default function FotoUndangan({ id, photos, onChange }) {
 
   return (
     <>
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-teks-soft">
         Foto pertama menjadi foto sampul, sisanya masuk galeri. Foto langsung tersimpan.
       </p>
       {photos.length > 0 && (
@@ -105,7 +105,7 @@ export default function FotoUndangan({ id, photos, onChange }) {
         </ul>
       )}
       <label
-        className={`btn btn-garis cursor-pointer focus-within:ring-2 focus-within:ring-blue-500 ${progress ? "pointer-events-none opacity-60" : ""}`}
+        className={`btn btn-garis cursor-pointer focus-within:ring-2 focus-within:ring-utama ${progress ? "pointer-events-none opacity-60" : ""}`}
       >
         {progress ? (
           <Loader2 size={18} className="animate-spin" aria-hidden="true" />

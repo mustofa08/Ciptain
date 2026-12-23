@@ -47,9 +47,9 @@ export default function PilihPaket({ id, phone: savedPhone, packages }) {
             return (
               <label
                 key={plan.id}
-                className={`panel relative block p-5 focus-within:ring-2 focus-within:ring-blue-500 ${
-                  blocked ? "bg-gray-50" : "cursor-pointer"
-                } ${chosen === plan.id ? "border-utama ring-2 ring-utama" : ""}`}
+                className={`panel relative block p-6 transition-colors focus-within:ring-2 focus-within:ring-utama ${
+                  blocked ? "bg-latar" : "cursor-pointer hover:border-utama"
+                } ${chosen === plan.id ? "border-utama bg-utama-muda ring-1 ring-utama" : ""}`}
               >
                 <input
                   type="radio"
@@ -58,11 +58,11 @@ export default function PilihPaket({ id, phone: savedPhone, packages }) {
                   checked={chosen === plan.id}
                   disabled={blocked}
                   onChange={() => setChosen(plan.id)}
-                  className="absolute right-5 top-6 h-5 w-5"
+                  className="absolute right-5 top-6 h-5 w-5 accent-utama"
                 />
                 <KartuPaket plan={plan} />
                 {blocked && (
-                  <p className="mt-4 rounded-lg bg-amber-100 p-3 text-sm text-amber-900">
+                  <p className="mt-4 rounded-xl bg-amber-100 p-3 text-sm text-amber-900">
                     Belum cocok dengan isi undanganmu: {plan.problems.join(". ")}.
                   </p>
                 )}
@@ -84,7 +84,7 @@ export default function PilihPaket({ id, phone: savedPhone, packages }) {
           />
         </Field>
         {error && (
-          <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
+          <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">
             {error}
           </p>
         )}

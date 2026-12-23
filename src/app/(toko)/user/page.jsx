@@ -58,6 +58,26 @@ function nextStep(invitation, status) {
     : { text: "Isinya sudah lengkap.", label: "Pilih paket", to: `${base}/pesan` };
 }
 
+const STAGES = ["Isi", "Pesan", "Aktif"];
+const DONE = { [STATUS.DRAFT]: 0, [STATUS.PENDING]: 1, [STATUS.ACTIVE]: 3 };
+
+/** Sejauh mana undangan ini, dari mengisi sampai aktif. */
+function Kemajuan({ status }) {
+  const done = DONE[status];
+  return (
+    <ol aria-hidden="true" className="mt-3 flex w-full max-w-[15rem] gap-1.5 text-[13px]">
+      {STAGES.map((stage, i) => (
+        <li key={stage} className="flex-1">
+          <span
+            className={`mb-1 block h-1.5 rounded-full ${i < done ? "bg-slime" : i === done ? "bg-lembut" : "bg-teks-garis"}`}
+          />
+          <span className={i <= done ? "font-semibold" : "text-teks-soft"}>{stage}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 export default async function Page() {
   const viewer = await requireRole("user", "/user");
   const invitations = await listInvitationsOf(viewer.id);
@@ -77,6 +97,7 @@ export default async function Page() {
 
       {invitations.length === 0 ? (
         <EmptyState
+          pose="slime-sapa"
           title="Belum ada undangan"
           text="Pilih template dan isi datamu. Undangan yang kamu simpan muncul di sini."
         >
@@ -97,22 +118,23 @@ export default async function Page() {
                   <SampulTemplate
                     template={{ name, design, palette }}
                     content={content}
-                    className="rounded-xl"
+                    className="rounded-2xl"
                   />
                 </div>
                 <div className="flex min-w-0 flex-1 flex-col items-start">
                   <StatusBadge status={status} />
-                  <h2 className="mt-2 break-words text-lg">{name}</h2>
-                  <p className="text-sm text-gray-600">
+                  <h2 className="mt-2 break-words text-xl">{name}</h2>
+                  <p className="text-sm text-teks-soft">
                     {longDate(firstDate(content)) || "Tanggal belum diisi"}
                   </p>
-                  <p className="mt-2 text-sm">{step.text}</p>
-                  <div className="mt-auto flex w-full flex-wrap items-center gap-1 pt-3">
+                  {status !== STATUS.ENDED && <Kemajuan status={status} />}
+                  <p className="mt-3">{step.text}</p>
+                  <div className="mt-auto flex w-full flex-wrap items-center pt-3">
                     <Link href={step.to} className="btn btn-utama btn-kecil">
                       {step.label}
                     </Link>
                     {status !== STATUS.ENDED && (
-                      <Link href={`/user/undangan/${id}`} className="btn btn-kecil text-utama">
+                      <Link href={`/user/undangan/${id}`} className="btn btn-kecil px-3 text-utama">
                         Ubah isi
                       </Link>
                     )}

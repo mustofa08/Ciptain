@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { Maskot } from "@/components/ui";
 
 export default function AuthCard({
   title,
@@ -13,12 +14,13 @@ export default function AuthCard({
   footer,
 }) {
   return (
-    <div className="flex items-center justify-center px-4 py-12">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-lg sm:p-8">
-        <h1 className="text-center text-2xl font-semibold">{title}</h1>
-        {text && <p className="mt-2 text-center text-gray-600">{text}</p>}
+    <div className="flex flex-col items-center bg-utama-muda px-4 pb-16 pt-8 md:min-h-[calc(100vh-68px)]">
+      <Maskot pose="slime-sapa" className="relative -mb-[9px] w-32" />
+      <div className="w-full max-w-md rounded-[28px] bg-white p-6 sm:p-8">
+        <h1 className="text-center text-2xl font-extrabold tracking-tight">{title}</h1>
+        {text && <p className="mt-2 text-center text-teks-soft">{text}</p>}
         {error && (
-          <p role="alert" className="mt-5 rounded-lg bg-red-100 p-3 text-sm text-red-800">
+          <p role="alert" className="mt-5 rounded-lg bg-red-50 p-3 text-sm text-red-900">
             {error}
           </p>
         )}
@@ -31,7 +33,7 @@ export default function AuthCard({
             {google && (
               <div className="mt-6">
                 {google}
-                <p className="mt-6 flex items-center gap-3 text-sm text-gray-600 before:h-px before:flex-1 before:bg-gray-300 after:h-px after:flex-1 after:bg-gray-300">
+                <p className="mt-6 flex items-center gap-3 text-sm text-teks-soft before:h-px before:flex-1 before:bg-teks-garis after:h-px after:flex-1 after:bg-teks-garis">
                   atau pakai email
                 </p>
               </div>
@@ -42,7 +44,7 @@ export default function AuthCard({
             </form>
           </>
         )}
-        {footer && <div className="mt-6 text-center text-sm text-gray-600">{footer}</div>}
+        {footer && <div className="mt-6 text-center text-sm text-teks-soft">{footer}</div>}
       </div>
     </div>
   );
@@ -58,7 +60,7 @@ export function PasswordInput(props) {
         type="button"
         onClick={() => setVisible(!visible)}
         aria-label={visible ? "Sembunyikan password" : "Tampilkan password"}
-        className="absolute right-0 top-0 flex h-full w-12 items-center justify-center text-gray-500"
+        className="absolute right-0 top-0 flex h-full w-12 items-center justify-center text-teks-soft"
       >
         <Icon size={18} />
       </button>

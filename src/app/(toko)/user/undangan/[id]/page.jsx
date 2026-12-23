@@ -19,7 +19,7 @@ export default async function Page({ params, searchParams }) {
     <div className="wadah py-6">
       <KepalaUndangan id={id} slug={slug} title={coupleName(content)} status={current} />
       {query.baru === "1" && (
-        <p role="status" className="mb-6 rounded-xl bg-green-100 p-4 text-green-900">
+        <p role="status" className="mb-6 rounded-2xl bg-emerald-50 p-4 text-emerald-900">
           Undanganmu sudah tersimpan. Tambahkan foto kalau mau, lalu lanjut pilih paket.
         </p>
       )}

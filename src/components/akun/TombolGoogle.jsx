@@ -46,7 +46,7 @@ export default function TombolGoogle({ next, from, status, link, onError, childr
         {children ?? "Lanjutkan dengan Google"}
       </button>
       {status === "belum" && (
-        <p className="mt-2 text-center text-sm text-gray-600">
+        <p className="mt-2 text-center text-sm text-teks-soft">
           Belum aktif. Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di .env.local dulu.
         </p>
       )}

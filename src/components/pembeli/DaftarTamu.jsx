@@ -12,7 +12,7 @@ import {
   updateGuest,
 } from "@/actions/undangan";
 import { useFeedback } from "@/components/Feedback";
-import { EmptyState, Field, StatTile, SubmitButton } from "@/components/ui";
+import { EmptyState, Field, Angka, SubmitButton } from "@/components/ui";
 import { callAction } from "@/lib/panggil";
 import { DEFAULT_MESSAGE, guestMessage, parseGuests } from "@/lib/undangan";
 
@@ -77,7 +77,7 @@ function AddGuests({ id, guests, limit }) {
                 {r.problem ? (
                   <span className="font-semibold text-red-700">{r.problem}</span>
                 ) : (
-                  <span className="text-gray-600">{r.phone ? `+${r.phone}` : "Tanpa nomor"}</span>
+                  <span className="text-teks-soft">{r.phone ? `+${r.phone}` : "Tanpa nomor"}</span>
                 )}
               </li>
             ))}
@@ -263,29 +263,23 @@ export default function DaftarTamu({
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-        <StatTile label="Tamu" value={list.length} />
-        <StatTile label="Sudah dikirim" value={count("Sudah dikirim")} />
-        <StatTile
-          label="Orang akan hadir"
-          value={coming}
-          className="from-emerald-700 to-teal-700"
-        />
-        <StatTile
-          label="Belum menjawab"
-          value={count("Belum menjawab")}
-          className="from-amber-700 to-orange-700"
-        />
-      </div>
+      <Angka
+        items={[
+          ["Tamu", list.length],
+          ["Sudah dikirim", count("Sudah dikirim")],
+          ["Orang akan hadir", coming],
+          ["Belum menjawab", count("Belum menjawab")],
+        ]}
+      />
 
       {active && next && (
-        <section className="panel flex flex-col gap-4 border-utama p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-4 rounded-[20px] bg-utama-muda p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-teks-soft">
               Berikutnya, sisa {count("Belum dikirim")} tamu belum dikirim
             </p>
             <p className="break-words text-xl font-bold">{next.name}</p>
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-teks-soft">
               {next.phone ? `+${next.phone}` : "Tanpa nomor, pilih kontaknya di WhatsApp"}
             </p>
           </div>
@@ -309,7 +303,7 @@ export default function DaftarTamu({
               <Search
                 size={18}
                 aria-hidden="true"
-                className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-teks-soft"
               />
               <input
                 type="search"
@@ -346,18 +340,18 @@ export default function DaftarTamu({
           </div>
 
           {shown.length === 0 && (
-            <p className="py-8 text-center text-gray-600">Tidak ada tamu yang cocok.</p>
+            <p className="py-8 text-center text-teks-soft">Tidak ada tamu yang cocok.</p>
           )}
-          <ul className="space-y-3">
+          <ul className="panel divide-y">
             {shown.map((g) => (
-              <li key={g.id} className="panel p-4">
+              <li key={g.id} className="p-4 sm:px-5">
                 {editing === g.id ? (
                   <EditGuest guest={g} onClose={() => setEditing(null)} />
                 ) : (
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div className="min-w-0">
                       <p className="break-words font-semibold">{g.name}</p>
-                      <p className="text-sm text-gray-600">
+                      <p className="text-sm text-teks-soft">
                         {[
                           g.phone ? `+${g.phone}` : "Tanpa nomor",
                           g.sentAt ? "sudah dikirim" : "belum dikirim",
@@ -417,9 +411,9 @@ export default function DaftarTamu({
                   </div>
                 )}
                 {g.message && (
-                  <div className="mt-3 flex items-start justify-between gap-3 rounded-lg bg-gray-50 p-3">
+                  <div className="mt-3 flex items-start justify-between gap-3 rounded-xl bg-latar p-3">
                     <p
-                      className={`min-w-0 whitespace-pre-line break-words text-sm ${g.messageHidden ? "text-gray-500 line-through" : ""}`}
+                      className={`min-w-0 whitespace-pre-line break-words text-sm ${g.messageHidden ? "text-teks-soft line-through" : ""}`}
                     >
                       {g.message}
                     </p>

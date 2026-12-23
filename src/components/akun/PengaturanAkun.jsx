@@ -86,14 +86,14 @@ export default function PengaturanAkun({
             <img
               src={imageUrl(viewer.image)}
               alt="Foto profil"
-              className="h-20 w-20 rounded-full border-4 border-blue-100 object-cover"
+              className="h-20 w-20 rounded-full border-4 border-lembut object-cover"
             />
           ) : (
-            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-blue-100 text-utama">
+            <span className="flex h-20 w-20 items-center justify-center rounded-full bg-lembut text-utama">
               <User size={36} aria-hidden="true" />
             </span>
           )}
-          <label className="btn btn-garis btn-kecil cursor-pointer focus-within:ring-2 focus-within:ring-blue-500">
+          <label className="btn btn-garis btn-kecil cursor-pointer focus-within:ring-2 focus-within:ring-utama">
             {busy === "foto" ? (
               <Loader2 size={16} className="animate-spin" aria-hidden="true" />
             ) : (
@@ -138,7 +138,7 @@ export default function PengaturanAkun({
         <section className="panel mt-6 space-y-4 p-5 sm:p-8">
           <h2 className="text-lg">Masuk dengan Google</h2>
           {linkError && (
-            <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
+            <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-900">
               {linkError}
             </p>
           )}
@@ -146,7 +146,7 @@ export default function PengaturanAkun({
             <p>Akun Google {viewer.email} sudah terhubung.</p>
           ) : (
             <>
-              <p className="text-gray-600">
+              <p className="text-teks-soft">
                 Hubungkan akun Google {viewer.email} supaya bisa masuk tanpa password.
               </p>
               <TombolGoogle link from={path} status={google} onError={setLinkError}>
@@ -164,7 +164,7 @@ export default function PengaturanAkun({
       >
         <h2 className="text-lg">{hasPassword ? "Ganti password" : "Buat password"}</h2>
         {!hasPassword && (
-          <p className="text-gray-600">
+          <p className="text-teks-soft">
             Kamu masuk lewat Google. Buat password kalau ingin bisa masuk dengan email juga.
           </p>
         )}

@@ -18,7 +18,7 @@ function Section({ title, hint, children }) {
     <section className="panel space-y-4 p-5 sm:p-6">
       <div>
         <h2 className="text-lg">{title}</h2>
-        {hint && <p className="mt-1 text-sm text-gray-600">{hint}</p>}
+        {hint && <p className="mt-1 text-sm text-teks-soft">{hint}</p>}
       </div>
       {children}
     </section>
@@ -32,7 +32,7 @@ function Toggle({ checked, onChange, children }) {
         type="checkbox"
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 shrink-0"
+        className="h-5 w-5 shrink-0 accent-utama"
       />
       {children}
     </label>
@@ -308,7 +308,7 @@ export default function Editor({
           {invitation ? (
             <FotoUndangan id={invitation.id} photos={photos} onChange={setPhotos} />
           ) : (
-            <p className="text-gray-600">
+            <p className="text-teks-soft">
               Foto bisa ditambahkan setelah undangan disimpan ke akunmu.
             </p>
           )}
@@ -368,7 +368,7 @@ export default function Editor({
         </Section>
 
         {missing.length > 0 && (
-          <div className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900">
             <p className="font-semibold">Perlu diisi sebelum memesan:</p>
             <ul className="mt-1 list-disc pl-5">
               {missing.map((m) => (
@@ -405,7 +405,7 @@ export default function Editor({
           <SubmitButton busy={busy} className="btn-utama flex-1 px-4 lg:flex-none lg:px-6">
             {!busy && <Save size={18} aria-hidden="true" />} Simpan
           </SubmitButton>
-          <p role="status" className="w-full text-sm text-gray-600 empty:hidden">
+          <p role="status" className="w-full text-sm text-teks-soft empty:hidden">
             {dirty
               ? invitation
                 ? "Ada perubahan yang belum disimpan."
@@ -417,7 +417,7 @@ export default function Editor({
 
       <aside
         aria-label="Pratinjau"
-        className="sticky top-[76px] hidden h-[calc(100vh-92px)] max-h-[680px] overflow-y-auto rounded-[2rem] border-[8px] [scrollbar-width:none] border-gray-800 bg-white shadow-xl lg:block"
+        className="sticky top-[84px] hidden h-[calc(100vh-100px)] max-h-[680px] overflow-y-auto rounded-[2rem] border-[7px] border-teks bg-white shadow-[0_24px_48px_-20px_rgba(11,42,69,0.45)] [scrollbar-width:none] lg:block"
       >
         {preview}
       </aside>
@@ -427,7 +427,7 @@ export default function Editor({
           role="dialog"
           aria-modal="true"
           aria-label="Pratinjau undangan"
-          className="fixed inset-0 z-50 overflow-y-auto bg-gray-800 lg:hidden"
+          className="fixed inset-0 z-50 overflow-y-auto bg-teks lg:hidden"
         >
           <button
             type="button"

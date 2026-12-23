@@ -30,12 +30,12 @@ export default async function Page({ params, searchParams }) {
     <div className="wadah py-8">
       <Link
         href={`/template/${template.id}`}
-        className="inline-flex min-h-[44px] items-center gap-2 font-medium text-gray-600 hover:text-utama"
+        className="inline-flex min-h-[44px] items-center gap-2 font-medium text-teks-soft hover:text-utama"
       >
         <ArrowLeft size={18} aria-hidden="true" /> {template.name}
       </Link>
       <h1 className="text-2xl font-extrabold sm:text-3xl">Isi undanganmu</h1>
-      <p className="mb-6 mt-1 text-gray-600">
+      <p className="mb-6 mt-1 text-teks-soft">
         Pratinjaunya langsung berubah. Kamu baru perlu masuk saat ingin menyimpan.
       </p>
       <EditorBaru

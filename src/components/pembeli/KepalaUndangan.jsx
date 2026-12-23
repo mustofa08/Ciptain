@@ -15,12 +15,12 @@ export default function KepalaUndangan({ id, slug, title, status }) {
     <div className="mb-6">
       <Link
         href="/user"
-        className="inline-flex min-h-[44px] items-center gap-2 font-medium text-gray-600 hover:text-utama"
+        className="inline-flex min-h-[44px] items-center gap-2 font-medium text-teks-soft hover:text-utama"
       >
         <ArrowLeft size={18} aria-hidden="true" /> Undangan saya
       </Link>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h1 className="text-2xl font-extrabold sm:text-3xl">{title}</h1>
+        <h1 className="text-3xl font-extrabold tracking-tight">{title}</h1>
         <StatusBadge status={status} />
         <a
           href={`/u/${slug}`}
@@ -38,10 +38,10 @@ export default function KepalaUndangan({ id, slug, title, status }) {
             to={tab.to}
             end={tab.end}
             className={(isActive) =>
-              `-mb-px flex min-h-[48px] items-center border-b-2 px-3 font-semibold sm:px-5 ${
+              `-mb-px flex min-h-[48px] items-center border-b-4 px-3 font-semibold sm:px-5 ${
                 isActive
-                  ? "border-utama text-utama"
-                  : "border-transparent text-gray-600 hover:text-utama"
+                  ? "border-slime text-teks"
+                  : "border-transparent text-teks-soft hover:text-utama"
               }`
             }
           >
