@@ -2,15 +2,23 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Upload, User } from "lucide-react";
-import { updateAvatar, updateProfile } from "@/actions/akun";
+import { createPassword, updateAvatar, updateProfile } from "@/actions/akun";
 import { PasswordInput } from "./AuthCard";
+import TombolGoogle from "./TombolGoogle";
 import { useFeedback } from "@/components/Feedback";
 import { Field, imageUrl, PageHeader, SubmitButton } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/authErrors";
 import { callAction } from "@/lib/panggil";
 
-export default function PengaturanAkun({ viewer }) {
+export default function PengaturanAkun({
+  viewer,
+  path,
+  google,
+  googleError,
+  hasGoogle,
+  hasPassword,
+}) {
   const { toast } = useFeedback();
   const router = useRouter();
   const [name, setName] = useState(viewer.name);
@@ -18,6 +26,7 @@ export default function PengaturanAkun({ viewer }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(null);
+  const [linkError, setLinkError] = useState(googleError);
 
   const save = async (part, done, action, input) => {
     setBusy(part);
@@ -45,6 +54,11 @@ export default function PengaturanAkun({ viewer }) {
     e.preventDefault();
     if (password.length < 8) {
       toast("Password minimal 8 karakter.", "gagal");
+      return;
+    }
+    if (!hasPassword) {
+      await save("password", "Password dibuat.", createPassword, password);
+      setPassword("");
       return;
     }
     setBusy("password");
@@ -120,19 +134,49 @@ export default function PengaturanAkun({ viewer }) {
         <SubmitButton busy={busy === "profil"}>Simpan profil</SubmitButton>
       </form>
 
+      {(google || hasGoogle) && (
+        <section className="panel mt-6 space-y-4 p-5 sm:p-8">
+          <h2 className="text-lg">Masuk dengan Google</h2>
+          {linkError && (
+            <p role="alert" className="rounded-lg bg-red-100 p-3 text-sm text-red-800">
+              {linkError}
+            </p>
+          )}
+          {hasGoogle ? (
+            <p>Akun Google {viewer.email} sudah terhubung.</p>
+          ) : (
+            <>
+              <p className="text-gray-600">
+                Hubungkan akun Google {viewer.email} supaya bisa masuk tanpa password.
+              </p>
+              <TombolGoogle link from={path} status={google} onError={setLinkError}>
+                Hubungkan Google
+              </TombolGoogle>
+            </>
+          )}
+        </section>
+      )}
+
       <form
         method="post"
         onSubmit={handlePasswordChange}
         className="panel mt-6 space-y-5 p-5 sm:p-8"
       >
-        <h2 className="text-lg">Ganti password</h2>
-        <Field label="Password sekarang">
-          <PasswordInput
-            autoComplete="current-password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-          />
-        </Field>
+        <h2 className="text-lg">{hasPassword ? "Ganti password" : "Buat password"}</h2>
+        {!hasPassword && (
+          <p className="text-gray-600">
+            Kamu masuk lewat Google. Buat password kalau ingin bisa masuk dengan email juga.
+          </p>
+        )}
+        {hasPassword && (
+          <Field label="Password sekarang">
+            <PasswordInput
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+            />
+          </Field>
+        )}
         <Field label="Password baru" hint="Minimal 8 karakter">
           <PasswordInput
             autoComplete="new-password"

@@ -2,6 +2,7 @@ import "server-only";
 import { and, asc, count, desc, eq, getTableColumns, inArray, ne, sql, sum } from "drizzle-orm";
 import { db } from "@/db";
 import {
+  account,
   categories,
   favorites,
   guests,
@@ -167,6 +168,18 @@ export const listWishes = (invitationId) =>
     )
     .orderBy(desc(guests.respondedAt), guests.id)
     .limit(200);
+
+/* ---------- Akun ---------- */
+
+/** Cara masuk yang dimiliki pengguna ini. */
+export async function getSignInMethods(userId) {
+  const rows = await db
+    .select({ provider: account.providerId })
+    .from(account)
+    .where(eq(account.userId, userId));
+  const has = (provider) => rows.some((r) => r.provider === provider);
+  return { hasPassword: has("credential"), hasGoogle: has("google") };
+}
 
 /* ---------- Admin ---------- */
 

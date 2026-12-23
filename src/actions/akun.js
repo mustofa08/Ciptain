@@ -1,10 +1,13 @@
 "use server";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { db } from "@/db";
 import { user } from "@/db/schema";
+import { getAuth } from "@/lib/auth";
 import { run, UserError } from "@/lib/errors";
 import { normalizePhone } from "@/lib/format";
+import { getSignInMethods } from "@/lib/queries";
 import { assertUser } from "@/lib/session";
 import { removeImage, saveImage } from "@/lib/storage";
 import { text } from "@/lib/validasi";
@@ -34,5 +37,22 @@ export async function updateAvatar(formData) {
     await update(viewer.id, { image: key });
     await removeImage(viewer.image?.startsWith("avatars/") ? viewer.image : null);
     revalidatePath("/", "layout");
+  });
+}
+
+/** Untuk akun yang selama ini hanya masuk lewat Google. */
+export async function createPassword(password) {
+  return run(async () => {
+    const viewer = await assertUser();
+    if (typeof password !== "string" || password.length < 8 || password.length > 128) {
+      throw new UserError("Password harus 8 sampai 128 karakter.");
+    }
+    if ((await getSignInMethods(viewer.id)).hasPassword) {
+      throw new UserError("Akun ini sudah punya password. Muat ulang halaman.");
+    }
+    await getAuth().api.setPassword({
+      body: { newPassword: password },
+      headers: await headers(),
+    });
   });
 }

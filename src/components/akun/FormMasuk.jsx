@@ -2,14 +2,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import AuthCard, { PasswordInput } from "./AuthCard";
+import TombolGoogle from "./TombolGoogle";
 import { Field, SubmitButton } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/authErrors";
 
-export default function FormMasuk({ next }) {
+export default function FormMasuk({ next, google, googleError }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(googleError);
   const [busy, setBusy] = useState(false);
 
   async function handleLogin(e) {
@@ -35,6 +36,9 @@ export default function FormMasuk({ next }) {
       text={next ? "Masuk dulu untuk melanjutkan." : null}
       error={error}
       onSubmit={handleLogin}
+      google={
+        google && <TombolGoogle next={next} from="/login" status={google} onError={setError} />
+      }
       footer={
         <p>
           Belum punya akun?{" "}

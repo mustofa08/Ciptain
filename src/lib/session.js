@@ -3,6 +3,7 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getAuth } from "./auth.js";
+import { googleEnabled } from "./auth-options.js";
 import { UserError } from "./errors.js";
 
 /** Pengguna yang sedang masuk, atau null. Dibaca dari database di setiap permintaan. */
@@ -42,3 +43,7 @@ export async function assertAdmin() {
   if (!viewer.isAdmin) throw new UserError("Hanya admin yang bisa melakukan ini.");
   return viewer;
 }
+
+/** "siap", "belum" (hanya di komputer lokal, sebagai pengingat), atau null kalau disembunyikan. */
+export const googleStatus = () =>
+  googleEnabled() ? "siap" : process.env.NODE_ENV === "development" ? "belum" : null;

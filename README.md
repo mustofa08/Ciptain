@@ -33,6 +33,15 @@ Link tamu dari `localhost` hanya bisa dibuka di komputer yang sama.
 
 Jangan pernah menyimpan `.env.local` ke GitHub atau membagikannya.
 
+## Masuk dengan Google
+
+1. Buka https://console.cloud.google.com/auth/clients, lalu buat project. Kalau diminta, isi nama aplikasi (Ciptain) dan email, dan pilih **External**.
+2. Tekan **Create client**, pilih **Web application**.
+3. Di **Authorized redirect URIs**, isi `http://localhost:3000/api/auth/callback/google`. Saat online, tambahkan juga `https://alamat-tokomu/api/auth/callback/google`.
+4. Salin Client ID dan Client Secret ke `GOOGLE_CLIENT_ID` dan `GOOGLE_CLIENT_SECRET` di `.env.local`, lalu jalankan ulang Ciptain.
+
+Ciptain hanya meminta nama dan email, jadi tidak perlu verifikasi khusus dari Google untuk mencobanya. Sebelum dibuka untuk pembeli, tekan **Publish app** di menu **Audience**.
+
 ## Saat online
 
 Isi semua baris di `.env.example` pada pengaturan server, termasuk `BETTER_AUTH_URL` (alamat toko), `BETTER_AUTH_SECRET` yang baru, dan `RESEND_API_KEY` supaya email lupa password dan verifikasi terkirim.

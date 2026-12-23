@@ -1,12 +1,16 @@
 import { redirect } from "next/navigation";
 import FormDaftar from "@/components/akun/FormDaftar";
-import { getViewer } from "@/lib/session";
+import { googleErrorMessage } from "@/lib/authErrors";
+import { getViewer, googleStatus } from "@/lib/session";
 import { safeNext } from "@/lib/validasi";
 
 export const metadata = { title: "Daftar" };
 
 export default async function Page({ searchParams }) {
-  const next = safeNext((await searchParams).next);
+  const query = await searchParams;
+  const next = safeNext(query.next);
   if (await getViewer()) redirect(next || "/user");
-  return <FormDaftar next={next} />;
+  return (
+    <FormDaftar next={next} google={googleStatus()} googleError={googleErrorMessage(query.error)} />
+  );
 }

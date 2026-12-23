@@ -2,14 +2,15 @@
 import { useState } from "react";
 import Link from "next/link";
 import AuthCard, { PasswordInput } from "./AuthCard";
+import TombolGoogle from "./TombolGoogle";
 import { Field, SubmitButton } from "@/components/ui";
 import { authClient } from "@/lib/auth-client";
 import { authErrorMessage } from "@/lib/authErrors";
 import { normalizePhone } from "@/lib/format";
 
-export default function FormDaftar({ next }) {
+export default function FormDaftar({ next, google, googleError }) {
   const [form, setForm] = useState({ username: "", phone: "", email: "", password: "" });
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(googleError);
   const [success, setSuccess] = useState(null);
   const [busy, setBusy] = useState(false);
 
@@ -46,6 +47,9 @@ export default function FormDaftar({ next }) {
       error={error}
       success={success}
       onSubmit={handleSignup}
+      google={
+        google && <TombolGoogle next={next} from="/signup" status={google} onError={setError} />
+      }
       footer={
         <p>
           Sudah punya akun?{" "}

@@ -12,6 +12,18 @@ const MESSAGES = {
   INVALID_TOKEN: "Link sudah tidak berlaku. Minta link baru.",
 };
 
+// Dikirim Google lewat alamat halaman, setelah pengguna kembali ke Ciptain.
+const GOOGLE_MESSAGES = {
+  account_not_linked:
+    "Email ini sudah terdaftar dengan password. Masuk dengan password dulu, lalu hubungkan Google di halaman Profil.",
+  access_denied: "Kamu membatalkan masuk dengan Google.",
+  email_does_not_match: "Pilih akun Google dengan email yang sama seperti akun Ciptain-mu.",
+  account_already_linked_to_different_user: "Akun Google itu sudah dipakai akun Ciptain lain.",
+};
+
+export const googleErrorMessage = (code) =>
+  code ? GOOGLE_MESSAGES[code] || "Masuk dengan Google belum berhasil. Coba lagi." : null;
+
 export function authErrorMessage(error) {
   if (error?.status === 429) return "Terlalu banyak percobaan. Tunggu sebentar, lalu coba lagi.";
   if (!error?.status) return "Tidak bisa terhubung ke server. Periksa internetmu.";

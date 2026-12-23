@@ -16,6 +16,14 @@ function cleanUser(data) {
   return { data: result };
 }
 
+export const googleEnabled = () =>
+  !!(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET);
+
+// Ciptain hanya butuh tahu siapa yang masuk, jadi token Google tidak disimpan.
+const dropTokens = (data) => ({
+  data: { ...data, accessToken: null, refreshToken: null, idToken: null },
+});
+
 /** Dipakai bersama oleh server dan skrip pembuat akun contoh. */
 export function authOptions(db) {
   return {
@@ -27,6 +35,23 @@ export function authOptions(db) {
       minPasswordLength: 8,
       revokeSessionsOnPasswordReset: true,
     },
+    // Akun email yang belum terverifikasi tidak disambungkan otomatis ke Google,
+    // supaya orang lain tidak bisa mendaftarkan emailmu lebih dulu lalu ikut masuk.
+    socialProviders: googleEnabled()
+      ? {
+          google: {
+            clientId: process.env.GOOGLE_CLIENT_ID,
+            clientSecret: process.env.GOOGLE_CLIENT_SECRET,
+            prompt: "select_account",
+            mapProfileToUser: (profile) => ({
+              name: profile.name || profile.email.split("@")[0],
+              // Foto profil di Ciptain selalu dari unggahan pengguna.
+              image: undefined,
+            }),
+          },
+        }
+      : {},
+    onAPIError: { errorURL: "/login" },
     user: {
       additionalFields: {
         phone: { type: "string", required: false },
@@ -36,6 +61,7 @@ export function authOptions(db) {
     },
     databaseHooks: {
       user: { create: { before: cleanUser }, update: { before: cleanUser } },
+      account: { create: { before: dropTokens }, update: { before: dropTokens } },
     },
     rateLimit: { storage: "database" },
     telemetry: { enabled: false },
