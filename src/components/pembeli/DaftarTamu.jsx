@@ -370,7 +370,7 @@ export default function DaftarTamu({
                         </p>
                       )}
                     </div>
-                    <div className="flex flex-wrap items-center gap-1">
+                    <div className="flex flex-wrap items-center">
                       {active &&
                         sendButton(g, "btn-garis btn-kecil", g.sentAt ? "Kirim lagi" : "Kirim")}
                       {active && g.sentAt && (

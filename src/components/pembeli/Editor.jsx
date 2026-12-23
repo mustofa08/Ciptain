@@ -417,7 +417,7 @@ export default function Editor({
 
       <aside
         aria-label="Pratinjau"
-        className="sticky top-[76px] hidden h-[calc(100vh-92px)] max-h-[680px] overflow-y-auto rounded-[2rem] border-[8px] border-gray-800 bg-white shadow-xl lg:block"
+        className="sticky top-[76px] hidden h-[calc(100vh-92px)] max-h-[680px] overflow-y-auto rounded-[2rem] border-[8px] [scrollbar-width:none] border-gray-800 bg-white shadow-xl lg:block"
       >
         {preview}
       </aside>
