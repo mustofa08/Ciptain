@@ -2,9 +2,9 @@ import { FeedbackProvider } from "@/components/Feedback";
 import "./globals.css";
 
 export const metadata = {
-  title: { default: "Ciptain | Undangan digital dan portofolio", template: "%s | Ciptain" },
+  title: { default: "Ciptain | Undangan pernikahan digital", template: "%s | Ciptain" },
   description:
-    "Ciptain menjual template undangan digital dan portofolio online. Pilih template, isi pesanan, lalu konfirmasi lewat WhatsApp.",
+    "Buat undangan pernikahan digital sendiri. Pilih template, isi data acara, lihat pratinjaunya gratis, lalu kirim ke tiap tamu lewat WhatsApp.",
   icons: { icon: "/logo-icon.svg" },
 };
 

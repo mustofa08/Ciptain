@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { ArrowLeft, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Eye, PenLine } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import TemplateHilang from "@/components/toko/TemplateHilang";
 import TombolFavorit from "@/components/toko/TombolFavorit";
-import { TemplateImage } from "@/components/ui";
-import { displayPrice } from "@/lib/format";
+import KartuPaket from "@/components/pembeli/KartuPaket";
+import SampulTemplate from "@/components/undangan/SampulTemplate";
+import { DESIGNS, PALETTES } from "@/lib/desain";
 import { ADMIN_WA, whatsappLink } from "@/lib/orders";
-import { getActiveTemplate, listFavoriteIds } from "@/lib/queries";
+import { getActiveTemplate, listActivePackages, listFavoriteIds } from "@/lib/queries";
 import { getViewer } from "@/lib/session";
 
 export async function generateMetadata({ params }) {
@@ -23,7 +24,10 @@ export default async function TemplateDetail({ params }) {
     getActiveTemplate(decodeURIComponent(id)),
   ]);
   if (!template) return <TemplateHilang />;
-  const favoriteIds = await listFavoriteIds(viewer);
+  const [favoriteIds, packages] = await Promise.all([
+    listFavoriteIds(viewer),
+    listActivePackages(),
+  ]);
   const question = `Halo Admin, saya mau bertanya tentang template ${template.name}.`;
 
   return (
@@ -36,10 +40,9 @@ export default async function TemplateDetail({ params }) {
       </Link>
 
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,340px)_1fr] md:gap-14">
-        <TemplateImage
-          src={template.image}
-          alt={template.name}
-          className="mx-auto aspect-[9/16] w-full max-w-[300px] rounded-[2rem] border border-gray-100 shadow-lg md:max-w-none"
+        <SampulTemplate
+          template={template}
+          className="mx-auto max-w-[300px] rounded-[2rem] border border-gray-100 shadow-lg md:max-w-none"
         />
 
         <div className="md:pt-6">
@@ -47,7 +50,6 @@ export default async function TemplateDetail({ params }) {
             {[template.category, template.subcategory].filter(Boolean).join(", ")}
           </p>
           <h1 className="mt-1 text-3xl font-extrabold md:text-4xl">{template.name}</h1>
-          <p className="mt-3 text-2xl font-bold text-utama">{displayPrice(template.price)}</p>
           {template.description && (
             <p className="mt-5 max-w-prose whitespace-pre-line text-gray-600">
               {template.description}
@@ -55,8 +57,11 @@ export default async function TemplateDetail({ params }) {
           )}
 
           <div className="mt-7 flex flex-col gap-3 sm:flex-row">
-            <Link href={`/user/order/${template.id}`} className="btn btn-utama">
-              <ShoppingCart size={18} aria-hidden="true" /> Pesan template ini
+            <Link href={`/buat/${template.id}`} className="btn btn-utama">
+              <PenLine size={18} aria-hidden="true" /> Buat undangan
+            </Link>
+            <Link href={`/contoh/${template.id}`} className="btn btn-garis">
+              <Eye size={18} aria-hidden="true" /> Lihat contoh
             </Link>
             <TombolFavorit
               viewer={viewer}
@@ -65,11 +70,23 @@ export default async function TemplateDetail({ params }) {
             />
           </div>
 
-          <h2 className="mt-10 text-lg">Setelah kamu memesan</h2>
+          <p className="mt-6 text-gray-600">
+            Pilihan warna:{" "}
+            {DESIGNS[template.design].palettes.map((key) => PALETTES[key].name).join(", ")}.
+          </p>
+
+          <h2 className="mt-8 text-lg">Caranya</h2>
           <ol className="mt-3 max-w-prose list-decimal space-y-2 pl-5 text-gray-600">
-            <li>Tulis nama, tanggal, warna, atau perubahan lain di kolom catatan.</li>
-            <li>Kirim detail pesanan ke admin lewat WhatsApp untuk konfirmasi pembayaran.</li>
-            <li>Pantau status pesanan dari halaman akunmu.</li>
+            <li>
+              Isi nama, tanggal, dan tempat acara. Pratinjaunya langsung terlihat, belum perlu
+              daftar.
+            </li>
+            <li>
+              Simpan ke akunmu, pilih paket, lalu bayar lewat WhatsApp dengan QRIS atau transfer.
+            </li>
+            <li>
+              Setelah admin memeriksa pembayaran, undangan aktif dan siap dikirim ke tiap tamu.
+            </li>
           </ol>
           <a
             href={whatsappLink(ADMIN_WA, question)}
@@ -81,6 +98,22 @@ export default async function TemplateDetail({ params }) {
           </a>
         </div>
       </div>
+
+      {packages.length > 0 && (
+        <section className="mt-14">
+          <h2 className="text-2xl">Harga paket</h2>
+          <p className="mt-1 text-gray-600">
+            Berlaku untuk semua template. Sekali bayar per undangan.
+          </p>
+          <div className="mt-5 grid gap-4 md:grid-cols-3">
+            {packages.map((plan) => (
+              <div key={plan.id} className="panel p-5">
+                <KartuPaket plan={plan} />
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }

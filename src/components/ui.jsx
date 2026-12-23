@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import { ImageOff, Loader2 } from "lucide-react";
-import { ORDER_STATUS } from "@/lib/orders";
 
 /** Kunci gambar ("templates/a.png") menjadi alamat. Pratinjau blob: dibiarkan. */
 export const imageUrl = (src) => (!src || src.startsWith("blob:") ? src : `/files/${src}`);
@@ -93,10 +92,10 @@ export function TemplateImage({ src, alt, className = "" }) {
 }
 
 const STATUS_COLOR = {
-  [ORDER_STATUS.PENDING]: "bg-yellow-100 text-yellow-800",
-  [ORDER_STATUS.PROCESS]: "bg-sky-100 text-sky-800",
-  [ORDER_STATUS.DONE]: "bg-green-100 text-green-800",
-  [ORDER_STATUS.CANCELLED]: "bg-red-100 text-red-800",
+  "Menunggu bayar": "bg-yellow-100 text-yellow-800",
+  Aktif: "bg-green-100 text-green-800",
+  Lunas: "bg-green-100 text-green-800",
+  Ditolak: "bg-red-100 text-red-800",
 };
 
 export function StatusBadge({ status }) {

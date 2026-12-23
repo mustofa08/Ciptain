@@ -2,7 +2,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { motion, MotionConfig } from "framer-motion";
 import Link from "next/link";
-import { TemplateImage } from "@/components/ui";
+import SampulTemplate from "@/components/undangan/SampulTemplate";
 import { ADMIN_WA, whatsappLink } from "@/lib/orders";
 
 import {
@@ -54,12 +54,12 @@ export default function Beranda({ viewerName, latest }) {
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-800 mb-4">
               {viewerName
                 ? `Selamat datang, ${viewerName}!`
-                : "Undangan digital dan portofolio online"}
+                : "Undangan pernikahan digital, isi sendiri"}
             </h1>
 
             <p className="text-gray-600 text-base sm:text-lg mb-8 sm:mb-10 max-w-md leading-relaxed">
-              Pilih templatenya, tulis perubahan yang kamu mau, lalu kami siapkan sampai siap
-              dibagikan ke tamu.
+              Pilih template, isi data acaramu, dan lihat hasilnya langsung. Setelah aktif, kirim ke
+              tiap tamu lewat WhatsApp dengan nama mereka.
             </p>
 
             <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 w-full sm:w-auto">
@@ -124,11 +124,7 @@ export default function Beranda({ viewerName, latest }) {
                       tabIndex={isCopy ? -1 : undefined}
                       className="my-4 mr-6 w-40 flex-shrink-0 sm:w-48"
                     >
-                      <TemplateImage
-                        src={template.image}
-                        alt={template.name}
-                        className="aspect-[9/16] w-full rounded-3xl shadow-xl"
-                      />
+                      <SampulTemplate template={template} className="rounded-3xl shadow-xl" />
                     </Link>
                   );
                 })}
@@ -153,23 +149,23 @@ export default function Beranda({ viewerName, latest }) {
             {[
               {
                 icon: <ShieldCheck size={42} />,
-                title: "Desain Premium",
-                desc: "Setiap template dirancang untuk acara dan gaya yang berbeda.",
+                title: "Lihat Sebelum Bayar",
+                desc: "Coba isi undanganmu dan lihat pratinjaunya dulu, tanpa daftar.",
               },
               {
                 icon: <Clock size={42} />,
                 title: "Cepat & Mudah",
-                desc: "Isi satu formulir, konfirmasi lewat WhatsApp, lalu kami yang mengerjakan.",
+                desc: "Isi satu formulir dan pratinjaunya langsung berubah saat kamu mengetik.",
               },
               {
                 icon: <Wand2 size={42} />,
                 title: "Bisa Disesuaikan",
-                desc: "Minta perubahan warna, font, atau isi lewat catatan pesanan.",
+                desc: "Ganti desain dan warna kapan saja, juga setelah undangan aktif.",
               },
               {
                 icon: <Globe size={42} />,
                 title: "Online & Siap Pakai",
-                desc: "Hasilnya berupa link yang bisa dibuka tanpa memasang aplikasi.",
+                desc: "Tamu cukup membuka link di HP, tanpa memasang aplikasi.",
               },
             ].map((feature, i) => (
               <motion.div
@@ -203,18 +199,18 @@ export default function Beranda({ viewerName, latest }) {
             {[
               {
                 icon: <ClipboardList size={38} />,
-                title: "Status Pesanan",
-                desc: "Pantau pesananmu dari halaman akun, dari menunggu sampai selesai.",
+                title: "Link per Tamu",
+                desc: "Tempel daftar tamu sekaligus, lalu kirim undangan atas nama mereka.",
               },
               {
                 icon: <Smartphone size={38} />,
-                title: "Desain Responsif",
-                desc: "Tampilan menyesuaikan HP, tablet, dan laptop.",
+                title: "Konfirmasi Kehadiran",
+                desc: "Lihat siapa yang hadir, berapa orang, dan baca ucapan mereka.",
               },
               {
                 icon: <Heart size={38} />,
-                title: "Simpan Favorit",
-                desc: "Tandai template yang kamu suka dan bandingkan nanti.",
+                title: "Peta & Amplop Digital",
+                desc: "Tamu bisa membuka lokasi acara dan mengirim tanda kasih langsung ke kalian.",
               },
             ].map((fitur, i) => (
               <motion.div
@@ -250,25 +246,25 @@ export default function Beranda({ viewerName, latest }) {
               {
                 icon: <ShoppingBag size={40} />,
                 title: "1. Pilih Template",
-                desc: "Telusuri berbagai desain undangan & portofolio favoritmu.",
+                desc: "Lihat contohnya dan pilih desain yang paling cocok.",
                 color: "from-blue-400 to-blue-600",
               },
               {
                 icon: <Palette size={40} />,
-                title: "2. Isi Pesanan",
-                desc: "Tulis data acara dan perubahan yang kamu inginkan.",
+                title: "2. Isi Data Acara",
+                desc: "Tulis nama, tanggal, dan tempat sambil melihat pratinjaunya.",
                 color: "from-pink-400 to-pink-600",
               },
               {
                 icon: <Sparkles size={40} />,
-                title: "3. Konfirmasi Pembayaran",
-                desc: "Kirim detail pesanan ke admin lewat WhatsApp.",
+                title: "3. Bayar lewat WhatsApp",
+                desc: "Pilih paket, bayar dengan QRIS atau transfer, lalu admin memeriksanya.",
                 color: "from-yellow-400 to-yellow-600",
               },
               {
                 icon: <Share2 size={40} />,
-                title: "4. Terima & Bagikan",
-                desc: "Setelah jadi, bagikan ke tamu atau klienmu.",
+                title: "4. Kirim ke Tamu",
+                desc: "Undangan aktif, kirim ke tiap tamu dan pantau jawabannya.",
                 color: "from-green-400 to-green-600",
               },
             ].map((step, i, arr) => (

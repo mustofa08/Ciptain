@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Heart } from "lucide-react";
-import { displayPrice } from "@/lib/format";
-import { TemplateImage } from "@/components/ui";
+import SampulTemplate from "@/components/undangan/SampulTemplate";
 
 export default function TemplateCard({ template, isFavorite, onFavorite }) {
   return (
@@ -10,10 +9,9 @@ export default function TemplateCard({ template, isFavorite, onFavorite }) {
         href={`/template/${template.id}`}
         className="group flex flex-1 flex-col rounded-[2rem] text-center"
       >
-        <TemplateImage
-          src={template.image}
-          alt={template.name}
-          className="aspect-[9/16] w-full rounded-[2rem] border border-gray-100 shadow-lg transition-shadow group-hover:shadow-2xl"
+        <SampulTemplate
+          template={template}
+          className="rounded-[2rem] border border-gray-100 shadow-lg transition-shadow group-hover:shadow-2xl"
         />
         <h3 className="mt-3 line-clamp-2 font-semibold leading-snug group-hover:underline">
           {template.name}
@@ -21,7 +19,6 @@ export default function TemplateCard({ template, isFavorite, onFavorite }) {
         <p className="text-sm text-teks-soft">
           {[template.category, template.subcategory].filter(Boolean).join(", ")}
         </p>
-        <p className="mt-1 font-semibold text-utama">{displayPrice(template.price)}</p>
       </Link>
 
       {onFavorite && (
@@ -36,8 +33,8 @@ export default function TemplateCard({ template, isFavorite, onFavorite }) {
         </button>
       )}
 
-      <Link href={`/user/order/${template.id}`} className="btn btn-utama btn-kecil mt-3">
-        Pesan
+      <Link href={`/buat/${template.id}`} className="btn btn-utama btn-kecil mt-3">
+        Buat undangan
       </Link>
     </article>
   );

@@ -5,10 +5,17 @@ import { Heart, Search } from "lucide-react";
 import TemplateCard from "@/components/toko/TemplateCard";
 import { useFavorites } from "@/components/toko/useFavorites";
 import { EmptyState } from "@/components/ui";
+import { formatRupiah } from "@/lib/format";
 
 const ALL = "Semua";
 
-export default function Katalog({ viewer, templates, categories, favoriteIds: initialIds }) {
+export default function Katalog({
+  viewer,
+  templates,
+  categories,
+  startPrice,
+  favoriteIds: initialIds,
+}) {
   const { favoriteIds, toggleFavorite } = useFavorites(viewer, initialIds);
 
   // Filter disimpan di alamat halaman, jadi tetap ada saat menekan tombol kembali.
@@ -61,7 +68,8 @@ export default function Katalog({ viewer, templates, categories, favoriteIds: in
           </span>
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-gray-600 md:text-lg">
-          Pilih desain undangan atau portofolio, lalu pesan dan sesuaikan isinya.
+          Isi datamu dan lihat pratinjaunya tanpa perlu daftar.
+          {startPrice && ` Harga mulai ${formatRupiah(startPrice)} per undangan, desain apa pun.`}
         </p>
       </div>
 

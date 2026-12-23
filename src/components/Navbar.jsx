@@ -17,7 +17,11 @@ export function NavLink({ to, end, className, children }) {
 
 export default function Navbar({ signedIn, isAdmin }) {
   const account = signedIn
-    ? { to: isAdmin ? "/admin" : "/user", label: isAdmin ? "Admin" : "Akun", icon: LayoutDashboard }
+    ? {
+        to: isAdmin ? "/admin" : "/user",
+        label: isAdmin ? "Admin" : "Undanganku",
+        icon: LayoutDashboard,
+      }
     : { to: "/login", label: "Masuk", icon: LogIn };
 
   const items = [
