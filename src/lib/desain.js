@@ -103,3 +103,7 @@ export const PALETTES = {
 };
 
 export const isDesign = (design, palette) => !!DESIGNS[design]?.palettes.includes(palette);
+
+/** Latar di kiri dan kanan undangan pada layar lebar, sedikit lebih gelap dari undangannya. */
+export const backdrop = (palette) =>
+  `color-mix(in srgb, ${PALETTES[palette].bg} 82%, ${PALETTES[palette].accent2})`;

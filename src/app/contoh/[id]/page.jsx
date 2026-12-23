@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import Undangan from "@/components/undangan/Undangan";
 import { SAMPLE_WISHES, sampleContent } from "@/lib/contoh";
+import { backdrop } from "@/lib/desain";
 import { getActiveTemplate } from "@/lib/queries";
 
 export async function generateMetadata({ params }) {
@@ -14,8 +15,11 @@ export default async function Page({ params }) {
   const template = await getActiveTemplate(decodeURIComponent((await params).id));
   if (!template) notFound();
   return (
-    <div className="min-h-screen bg-gray-200 pb-[68px] [--bilah:68px]">
-      <main className="mx-auto max-w-[480px]">
+    <div
+      className="min-h-screen pb-[68px] [--bilah:68px]"
+      style={{ background: backdrop(template.palette) }}
+    >
+      <main className="mx-auto max-w-[480px] shadow-[0_0_60px_rgba(0,0,0,0.12)]">
         <Undangan
           design={template.design}
           palette={template.palette}
