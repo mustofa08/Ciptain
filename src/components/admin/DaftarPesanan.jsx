@@ -3,15 +3,41 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { RefreshCw } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { setOrderStatus } from "@/actions/admin";
+import { decideOrder } from "@/actions/admin";
 import { useFeedback } from "@/components/Feedback";
 import { EmptyState, PageHeader, StatTile, StatusBadge } from "@/components/ui";
-import { displayPrice, formatDate, formatRupiah, normalizePhone } from "@/lib/format";
-import { ORDER_STATUS, ORDER_STATUSES, whatsappLink } from "@/lib/orders";
+import { formatDate, formatRupiah } from "@/lib/format";
+import { ORDER_STATUS, ORDER_STATUSES, orderCode, whatsappLink } from "@/lib/orders";
 import { callAction } from "@/lib/panggil";
 
 const ALL = "Semua";
 const REFRESH_MS = 30_000;
+
+const QUESTIONS = {
+  verifikasi: (o) => ({
+    title: `Verifikasi ${orderCode(o.number)}?`,
+    text: `Pastikan ${formatRupiah(o.price)} dari ${o.customerName} sudah masuk di mutasi. Undangannya langsung aktif tanpa tanda air.`,
+    action: "Verifikasi",
+  }),
+  tolak: (o) => ({
+    title: `Tolak ${orderCode(o.number)}?`,
+    text: "Undangan kembali menjadi draf dan pembeli bisa memesan lagi.",
+    input: { label: "Alasan, dibaca pembeli" },
+    action: "Tolak pesanan",
+    danger: true,
+  }),
+  batal: (o) => ({
+    title: `Batalkan verifikasi ${orderCode(o.number)}?`,
+    text: "Undangan langsung nonaktif dan tamu tidak bisa membukanya sampai diverifikasi lagi.",
+    action: "Batalkan verifikasi",
+    danger: true,
+  }),
+};
+const DONE = {
+  verifikasi: "Pesanan lunas dan undangan aktif.",
+  tolak: "Pesanan ditolak.",
+  batal: "Verifikasi dibatalkan.",
+};
 
 export default function DaftarPesanan({ orders }) {
   const { toast, confirm } = useFeedback();
@@ -35,34 +61,28 @@ export default function DaftarPesanan({ orders }) {
     const fresh = knownIds.current ? orders.filter((o) => !knownIds.current.has(o.id)) : [];
     knownIds.current = new Set(orders.map((o) => o.id));
     if (fresh.length === 1) {
-      toast(`Pesanan baru dari ${fresh[0].customerName}: ${fresh[0].templateName}`);
+      toast(`Pesanan baru dari ${fresh[0].customerName}: ${orderCode(fresh[0].number)}`);
     } else if (fresh.length > 1) toast(`${fresh.length} pesanan baru masuk.`);
   }, [orders, toast]);
 
-  const handleStatusChange = async (order, status) => {
-    const agreed = await confirm({
-      title: `Ubah status menjadi "${status}"?`,
-      text: `Pesanan ${order.customerName}, ${order.templateName}.`,
-      action: "Ubah status",
-      danger: status === ORDER_STATUS.CANCELLED,
-    });
-    if (!agreed) return;
-
+  const decide = async (order, decision) => {
+    const answer = await confirm(QUESTIONS[decision](order));
+    if (!answer) return;
     setSavingId(order.id);
-    const { error } = await callAction(setOrderStatus, order.id, status);
+    const { error } = await callAction(decideOrder, order.id, decision, answer);
     setSavingId(null);
-    toast(error || "Status pesanan diperbarui.", error ? "gagal" : "sukses");
+    toast(error || DONE[decision], error ? "gagal" : "sukses");
   };
 
   const count = (status) => orders.filter((o) => o.status === status).length;
   const revenue = orders
-    .filter((o) => o.status === ORDER_STATUS.DONE)
+    .filter((o) => o.status === ORDER_STATUS.PAID)
     .reduce((sum, o) => sum + o.price, 0);
   const shown = filter === ALL ? orders : orders.filter((o) => o.status === filter);
 
   return (
     <>
-      <PageHeader title="Pesanan" text="Pantau dan ubah status pesanan pelanggan.">
+      <PageHeader title="Pesanan" text="Cocokkan mutasi rekening atau QRIS dulu, baru verifikasi.">
         <button
           type="button"
           onClick={refresh}
@@ -76,7 +96,7 @@ export default function DaftarPesanan({ orders }) {
 
       <div className="mb-8 sm:max-w-sm">
         <StatTile
-          label="Pendapatan dari pesanan selesai"
+          label="Pendapatan dari pesanan lunas"
           value={formatRupiah(revenue)}
           className="from-emerald-700 to-teal-700"
         />
@@ -100,59 +120,88 @@ export default function DaftarPesanan({ orders }) {
         <EmptyState title="Tidak ada pesanan di sini" />
       ) : (
         <ul className="space-y-4">
-          {shown.map((order) => {
-            const phone = normalizePhone(order.customerPhone);
-            return (
-              <li key={order.id} className="panel grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-lg font-semibold">{order.customerName}</p>
-                    <StatusBadge status={order.status} />
-                  </div>
-                  <p className="mt-1">
-                    {order.templateName},{" "}
-                    <span className="font-semibold">{displayPrice(order.price)}</span>
+          {shown.map((order) => (
+            <li key={order.id} className="panel grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-3">
+                  <p className="text-lg font-semibold">
+                    {orderCode(order.number)}, {order.customerName}
                   </p>
-                  <p className="break-words text-sm text-gray-600">
-                    {[formatDate(order.createdAt), order.paymentMethod, order.customerEmail]
-                      .filter(Boolean)
-                      .join(", ")}
-                  </p>
-                  {order.note && (
-                    <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-gray-50 p-3 text-sm">
-                      <strong>Catatan:</strong> {order.note}
-                    </p>
-                  )}
+                  <StatusBadge status={order.status} />
                 </div>
-                <div className="flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch">
-                  <select
-                    aria-label={`Status pesanan ${order.customerName}`}
-                    value={order.status}
-                    disabled={savingId === order.id}
-                    onChange={(e) => handleStatusChange(order, e.target.value)}
-                    className="kolom w-auto"
-                  >
-                    {ORDER_STATUSES.map((status) => (
-                      <option key={status}>{status}</option>
-                    ))}
-                  </select>
-                  {phone && (
-                    <a
-                      href={whatsappLink(
-                        phone,
-                        `Halo ${order.customerName}, ini admin Ciptain tentang pesanan ${order.templateName}.`,
-                      )}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="btn btn-garis btn-kecil"
+                <p className="mt-1">
+                  Paket {order.plan.name},{" "}
+                  <span className="font-semibold">{formatRupiah(order.price)}</span>
+                </p>
+                <p className="break-words text-sm text-gray-600">
+                  {[
+                    `Undangan ${order.title}`,
+                    formatDate(order.createdAt),
+                    order.customerEmail,
+                    `+${order.customerPhone}`,
+                  ].join(", ")}
+                </p>
+                {order.rejectReason && (
+                  <p className="mt-2 text-sm">
+                    <strong>Alasan ditolak:</strong> {order.rejectReason}
+                  </p>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+                {order.status === ORDER_STATUS.PENDING && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={savingId === order.id}
+                      onClick={() => decide(order, "verifikasi")}
+                      className="btn btn-utama btn-kecil"
                     >
-                      <FaWhatsapp size={18} aria-hidden="true" /> Chat
-                    </a>
+                      Verifikasi
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingId === order.id}
+                      onClick={() => decide(order, "tolak")}
+                      className="btn btn-garis btn-kecil text-red-700"
+                    >
+                      Tolak
+                    </button>
+                  </>
+                )}
+                {order.status === ORDER_STATUS.PAID && (
+                  <button
+                    type="button"
+                    disabled={savingId === order.id}
+                    onClick={() => decide(order, "batal")}
+                    className="btn btn-garis btn-kecil"
+                  >
+                    Batalkan verifikasi
+                  </button>
+                )}
+                {order.slug && (
+                  <a
+                    href={`/u/${order.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="btn btn-garis btn-kecil"
+                  >
+                    Lihat undangan
+                  </a>
+                )}
+                <a
+                  href={whatsappLink(
+                    order.customerPhone,
+                    `Halo ${order.customerName}, ini admin Ciptain tentang pesanan ${orderCode(order.number)}.`,
                   )}
-                </div>
-              </li>
-            );
-          })}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn btn-garis btn-kecil"
+                >
+                  <FaWhatsapp size={18} aria-hidden="true" /> Chat
+                </a>
+              </div>
+            </li>
+          ))}
         </ul>
       )}
     </>

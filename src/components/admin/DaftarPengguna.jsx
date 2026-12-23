@@ -32,7 +32,7 @@ export default function DaftarPengguna({ myId, users }) {
   const handleDelete = async (target) => {
     const agreed = await confirm({
       title: `Hapus akun ${target.name}?`,
-      text: "Orang ini tidak bisa masuk lagi dengan akun itu. Pesanannya tetap tersimpan.",
+      text: "Orang ini tidak bisa masuk lagi dengan akun itu. Undangan dan daftar tamunya ikut terhapus permanen. Riwayat pesanannya tetap tersimpan.",
       action: "Hapus akun",
       danger: true,
     });

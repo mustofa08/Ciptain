@@ -3,8 +3,9 @@ import { useEffect, useMemo, useState } from "react";
 import { Upload } from "lucide-react";
 import { saveTemplate } from "@/actions/admin";
 import { useFeedback } from "@/components/Feedback";
-import { Field, SubmitButton, TemplateImage } from "@/components/ui";
-import { formatRupiah, parsePrice } from "@/lib/format";
+import { Field, SubmitButton } from "@/components/ui";
+import SampulTemplate from "@/components/undangan/SampulTemplate";
+import { DESIGNS, PALETTES } from "@/lib/desain";
 import { callAction } from "@/lib/panggil";
 
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -16,29 +17,32 @@ export default function TemplateForm({ template, categories, onClose }) {
     description: template?.description ?? "",
     categoryId: template?.categoryId ?? "",
     subcategoryId: template?.subcategoryId ?? "",
-    price: template?.price ? formatRupiah(template.price) : "",
+    design: template?.design ?? "melati",
+    palette: template?.palette ?? "sage",
     isActive: template?.isActive ?? true,
   });
   const [file, setFile] = useState(null);
+  const [dropImage, setDropImage] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const previewUrl = useMemo(() => (file ? URL.createObjectURL(file) : null), [file]);
   useEffect(() => () => previewUrl && URL.revokeObjectURL(previewUrl), [previewUrl]);
+
+  const image = previewUrl || (dropImage ? null : template?.image);
 
   const change = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
   const subOptions = categories.find((c) => c.id === form.categoryId)?.subcategories ?? [];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!parsePrice(form.price)) return toast("Isi harga template.", "gagal");
-    if (!file && !template?.image) return toast("Pilih gambar template.", "gagal");
 
     const data = new FormData();
-    for (const key of ["name", "description", "categoryId", "subcategoryId", "price"]) {
+    for (const key of ["name", "description", "categoryId", "subcategoryId", "design", "palette"]) {
       data.set(key, form[key]);
     }
     if (form.isActive) data.set("isActive", "on");
     if (file) data.set("file", file);
+    else if (dropImage) data.set("dropImage", "on");
 
     setBusy(true);
     const { error } = await callAction(saveTemplate, template?.id ?? null, data);
@@ -89,29 +93,45 @@ export default function TemplateForm({ template, categories, onClose }) {
             ))}
           </select>
         </Field>
-        <Field label="Harga">
-          <input
-            name="price"
-            inputMode="numeric"
-            placeholder="Rp 99.000"
-            value={form.price}
-            onChange={(e) => {
-              const digits = e.target.value.replace(/\D/g, "");
-              setForm((prev) => ({ ...prev, price: digits ? formatRupiah(digits) : "" }));
-            }}
+        <Field label="Desain">
+          <select
+            name="design"
+            value={form.design}
+            onChange={(e) =>
+              setForm((prev) => ({
+                ...prev,
+                design: e.target.value,
+                palette: DESIGNS[e.target.value].palettes[0],
+              }))
+            }
             className="kolom"
-            required
-          />
+          >
+            {Object.entries(DESIGNS).map(([key, d]) => (
+              <option key={key} value={key}>
+                {d.name}
+              </option>
+            ))}
+          </select>
         </Field>
-        <div className="flex items-end gap-4">
-          <TemplateImage
-            src={previewUrl || template?.image}
-            alt="Pratinjau gambar"
-            className="aspect-[9/16] w-16 shrink-0 rounded-lg"
-          />
+        <Field label="Warna awal">
+          <select name="palette" value={form.palette} onChange={change} className="kolom">
+            {DESIGNS[form.design].palettes.map((key) => (
+              <option key={key} value={key}>
+                {PALETTES[key].name}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="w-20 shrink-0">
+            <SampulTemplate
+              template={{ name: "pratinjau", design: form.design, palette: form.palette, image }}
+              className="rounded-lg"
+            />
+          </div>
           <label className="btn btn-garis btn-kecil cursor-pointer focus-within:ring-2 focus-within:ring-blue-500">
             <Upload size={18} aria-hidden="true" />
-            {previewUrl || template?.image ? "Ganti gambar" : "Pilih gambar"}
+            {image ? "Ganti gambar" : "Pakai gambar sendiri"}
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp,image/gif"
@@ -126,6 +146,18 @@ export default function TemplateForm({ template, categories, onClose }) {
               className="sr-only"
             />
           </label>
+          {image && (
+            <button
+              type="button"
+              className="btn btn-garis btn-kecil"
+              onClick={() => {
+                setFile(null);
+                setDropImage(true);
+              }}
+            >
+              Pakai sampul bawaan
+            </button>
+          )}
         </div>
         <div className="md:col-span-2">
           <Field label="Deskripsi (boleh kosong)">

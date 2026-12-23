@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageHeader, StatTile, StatusBadge } from "@/components/ui";
-import { displayPrice, formatDate, formatRupiah } from "@/lib/format";
+import { formatDate, formatRupiah } from "@/lib/format";
+import { orderCode } from "@/lib/orders";
 import { getSummary } from "@/lib/queries";
 import { requireRole } from "@/lib/session";
 
@@ -16,13 +17,13 @@ export default async function AdminDashboard() {
 
       <div className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-3">
         <StatTile
-          label="Pendapatan (selesai)"
+          label="Pendapatan (lunas)"
           value={formatRupiah(data.revenue)}
           className="col-span-2 from-emerald-700 to-teal-700 lg:col-span-1"
         />
         <StatTile label="Total pesanan" value={data.orders} />
         <StatTile
-          label="Menunggu pembayaran"
+          label="Menunggu bayar"
           value={data.pending}
           className="from-amber-700 to-orange-700"
         />
@@ -50,11 +51,12 @@ export default async function AdminDashboard() {
                 <div className="min-w-0">
                   <p className="font-semibold">{order.customerName}</p>
                   <p className="text-sm text-gray-600">
-                    {order.templateName}, {formatDate(order.createdAt)}
+                    {orderCode(order.number)}, paket {order.plan.name},{" "}
+                    {formatDate(order.createdAt)}
                   </p>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="font-semibold tabular-nums">{displayPrice(order.price)}</span>
+                  <span className="font-semibold tabular-nums">{formatRupiah(order.price)}</span>
                   <StatusBadge status={order.status} />
                 </div>
               </li>

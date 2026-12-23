@@ -5,8 +5,9 @@ import { deleteTemplate } from "@/actions/admin";
 import CategoryManager from "./CategoryManager";
 import TemplateForm from "./TemplateForm";
 import { useFeedback } from "@/components/Feedback";
-import { EmptyState, PageHeader, TemplateImage } from "@/components/ui";
-import { displayPrice } from "@/lib/format";
+import { EmptyState, PageHeader } from "@/components/ui";
+import SampulTemplate from "@/components/undangan/SampulTemplate";
+import { DESIGNS, PALETTES } from "@/lib/desain";
 import { callAction } from "@/lib/panggil";
 
 export default function DaftarTemplate({ templates, categories }) {
@@ -22,7 +23,7 @@ export default function DaftarTemplate({ templates, categories }) {
   const handleDelete = async (template) => {
     const agreed = await confirm({
       title: `Hapus ${template.name}?`,
-      text: "Template dan gambarnya terhapus permanen. Pesanan lama tetap ada. Untuk menyembunyikan saja, pilih Ubah lalu matikan Tampilkan di toko.",
+      text: "Template dan gambarnya terhapus permanen. Undangan pembeli yang sudah dibuat tetap ada. Untuk menyembunyikan saja, pilih Ubah lalu matikan Tampilkan di toko.",
       action: "Hapus template",
       danger: true,
     });
@@ -73,17 +74,15 @@ export default function DaftarTemplate({ templates, categories }) {
         <ul className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4">
           {templates.map((t) => (
             <li key={t.id} className="panel flex flex-col overflow-hidden">
-              <TemplateImage
-                src={t.image}
-                alt={t.name}
-                className={`aspect-[4/5] w-full ${t.isActive ? "" : "opacity-50"}`}
-              />
+              <SampulTemplate template={t} className={t.isActive ? "" : "opacity-50"} />
               <div className="flex flex-1 flex-col p-4">
                 <h2 className="text-base font-semibold leading-snug">{t.name}</h2>
                 <p className="text-sm text-gray-600">
                   {[t.category, t.subcategory].filter(Boolean).join(", ")}
                 </p>
-                <p className="mt-1 font-semibold text-utama">{displayPrice(t.price)}</p>
+                <p className="text-sm text-gray-600">
+                  {DESIGNS[t.design].name}, {PALETTES[t.palette].name}
+                </p>
                 {!t.isActive && (
                   <p className="mt-1 text-sm font-semibold text-amber-800">Disembunyikan</p>
                 )}

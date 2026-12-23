@@ -1,11 +1,12 @@
 "use client";
-import { ClipboardList, FileText, LayoutDashboard, Settings, Users } from "lucide-react";
+import { ClipboardList, FileText, LayoutDashboard, Package, Settings, Users } from "lucide-react";
 import { BottomNav, NavLink } from "@/components/Navbar";
 
 const MENU = [
   { to: "/admin", label: "Ringkasan", icon: LayoutDashboard, end: true },
   { to: "/admin/orders", label: "Pesanan", icon: ClipboardList },
   { to: "/admin/templates", label: "Template", icon: FileText },
+  { to: "/admin/packages", label: "Paket", icon: Package },
   { to: "/admin/users", label: "Pengguna", icon: Users },
   { to: "/admin/settings", label: "Akun", icon: Settings },
 ];

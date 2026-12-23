@@ -12,7 +12,8 @@ import { CheckCircle, XCircle } from "lucide-react";
 
 const FeedbackContext = createContext(null);
 
-/** { toast(pesan, "sukses" | "gagal"), confirm({ title, text, action, danger }) } */
+/** { toast(pesan, "sukses" | "gagal"), confirm({ title, text, action, danger, input }) }.
+ * Dengan input: { label }, jawabannya teks yang diisi. */
 export const useFeedback = () => useContext(FeedbackContext);
 
 export function FeedbackProvider({ children }) {
@@ -42,6 +43,12 @@ export function FeedbackProvider({ children }) {
   const answer = (value) => {
     question?.resolve(value);
     setQuestion(null);
+  };
+
+  // Dengan input, tombol setuju memberi teksnya, bukan sekadar true.
+  const agree = (e) => {
+    e.preventDefault();
+    answer(question.input ? new FormData(e.currentTarget).get("isian").trim() : true);
   };
 
   const value = useMemo(() => ({ toast, confirm }), [toast, confirm]);
@@ -78,18 +85,25 @@ export function FeedbackProvider({ children }) {
             {question.title}
           </h2>
           {question.text && <p className="mt-2 text-teks-soft">{question.text}</p>}
-          <div className="mt-6 flex justify-end gap-3">
-            <button type="button" className="btn btn-garis" onClick={() => answer(false)}>
-              Batal
-            </button>
-            <button
-              type="button"
-              className={`btn ${question.danger ? "btn-bahaya" : "btn-utama"}`}
-              onClick={() => answer(true)}
-            >
-              {question.action}
-            </button>
-          </div>
+          <form onSubmit={agree}>
+            {question.input && (
+              <label className="mt-4 block">
+                <span className="mb-1.5 block text-sm font-medium">{question.input.label}</span>
+                <input name="isian" maxLength={300} pattern=".*\S.*" className="kolom" required />
+              </label>
+            )}
+            <div className="mt-6 flex justify-end gap-3">
+              <button type="button" className="btn btn-garis" onClick={() => answer(false)}>
+                Batal
+              </button>
+              <button
+                type="submit"
+                className={`btn ${question.danger ? "btn-bahaya" : "btn-utama"}`}
+              >
+                {question.action}
+              </button>
+            </div>
+          </form>
         </dialog>
       )}
     </FeedbackContext.Provider>
