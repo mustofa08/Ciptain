@@ -129,7 +129,7 @@ export default function TemplateForm({ template, categories, onClose }) {
               className="rounded-lg"
             />
           </div>
-          <label className="btn btn-garis btn-kecil cursor-pointer focus-within:ring-2 focus-within:ring-blue-500">
+          <label className="btn btn-garis btn-kecil cursor-pointer focus-within:ring-2 focus-within:ring-utama">
             <Upload size={18} aria-hidden="true" />
             {image ? "Ganti gambar" : "Pakai gambar sendiri"}
             <input

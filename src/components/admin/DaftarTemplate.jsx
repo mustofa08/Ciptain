@@ -77,10 +77,10 @@ export default function DaftarTemplate({ templates, categories }) {
               <SampulTemplate template={t} className={t.isActive ? "" : "opacity-50"} />
               <div className="flex flex-1 flex-col p-4">
                 <h2 className="text-base font-semibold leading-snug">{t.name}</h2>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-teks-soft">
                   {[t.category, t.subcategory].filter(Boolean).join(", ")}
                 </p>
-                <p className="text-sm text-gray-600">
+                <p className="text-sm text-teks-soft">
                   {DESIGNS[t.design].name}, {PALETTES[t.palette].name}
                 </p>
                 {!t.isActive && (

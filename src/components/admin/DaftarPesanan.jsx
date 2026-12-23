@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
 import { decideOrder } from "@/actions/admin";
 import { useFeedback } from "@/components/Feedback";
-import { EmptyState, PageHeader, StatTile, StatusBadge } from "@/components/ui";
+import { EmptyState, PageHeader, StatusBadge } from "@/components/ui";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { ORDER_STATUS, ORDER_STATUSES, orderCode, whatsappLink } from "@/lib/orders";
 import { callAction } from "@/lib/panggil";
@@ -82,7 +82,10 @@ export default function DaftarPesanan({ orders }) {
 
   return (
     <>
-      <PageHeader title="Pesanan" text="Cocokkan mutasi rekening atau QRIS dulu, baru verifikasi.">
+      <PageHeader
+        title="Pesanan"
+        text={`Cocokkan mutasi rekening atau QRIS dulu, baru verifikasi. Sudah lunas ${formatRupiah(revenue)}.`}
+      >
         <button
           type="button"
           onClick={refresh}
@@ -93,14 +96,6 @@ export default function DaftarPesanan({ orders }) {
           Muat ulang
         </button>
       </PageHeader>
-
-      <div className="mb-8 sm:max-w-sm">
-        <StatTile
-          label="Pendapatan dari pesanan lunas"
-          value={formatRupiah(revenue)}
-          className="from-emerald-700 to-teal-700"
-        />
-      </div>
 
       <div role="group" aria-label="Filter status" className="mb-5 flex flex-wrap gap-2">
         {[ALL, ...ORDER_STATUSES].map((status) => (
@@ -119,27 +114,21 @@ export default function DaftarPesanan({ orders }) {
       {shown.length === 0 ? (
         <EmptyState title="Tidak ada pesanan di sini" />
       ) : (
-        <ul className="space-y-4">
+        <ul className="panel divide-y">
           {shown.map((order) => (
-            <li key={order.id} className="panel grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
+            <li
+              key={order.id}
+              className={`grid gap-x-6 gap-y-3 p-5 first:rounded-t-[20px] last:rounded-b-[20px] lg:grid-cols-[minmax(0,1fr)_9rem_9.5rem] ${
+                order.status === ORDER_STATUS.PENDING ? "bg-amber-50/60" : ""
+              }`}
+            >
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-3">
-                  <p className="text-lg font-semibold">
-                    {orderCode(order.number)}, {order.customerName}
-                  </p>
-                  <StatusBadge status={order.status} />
-                </div>
-                <p className="mt-1">
-                  Paket {order.plan.name},{" "}
-                  <span className="font-semibold">{formatRupiah(order.price)}</span>
+                <p className="text-lg font-bold">{order.customerName}</p>
+                <p className="break-words text-sm text-teks-soft">
+                  {orderCode(order.number)}, {formatDate(order.createdAt)}, undangan {order.title}
                 </p>
-                <p className="break-words text-sm text-gray-600">
-                  {[
-                    `Undangan ${order.title}`,
-                    formatDate(order.createdAt),
-                    order.customerEmail,
-                    `+${order.customerPhone}`,
-                  ].join(", ")}
+                <p className="break-words text-sm text-teks-soft">
+                  +{order.customerPhone}, {order.customerEmail}
                 </p>
                 {order.rejectReason && (
                   <p className="mt-2 text-sm">
@@ -147,7 +136,14 @@ export default function DaftarPesanan({ orders }) {
                   </p>
                 )}
               </div>
-              <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              <div className="flex items-baseline gap-3 lg:block">
+                <p className="text-lg font-bold tabular-nums">{formatRupiah(order.price)}</p>
+                <p className="text-sm text-teks-soft">Paket {order.plan.name}</p>
+              </div>
+              <div>
+                <StatusBadge status={order.status} />
+              </div>
+              <div className="flex flex-wrap items-center gap-2 lg:col-span-3">
                 {order.status === ORDER_STATUS.PENDING && (
                   <>
                     <button

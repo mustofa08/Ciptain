@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { PageHeader, StatTile, StatusBadge } from "@/components/ui";
+import { Angka, PageHeader, StatusBadge } from "@/components/ui";
 import { formatDate, formatRupiah } from "@/lib/format";
 import { orderCode } from "@/lib/orders";
 import { getSummary } from "@/lib/queries";
@@ -13,26 +13,33 @@ export default async function AdminDashboard() {
 
   return (
     <>
-      <PageHeader title="Ringkasan" text="Pesanan, template, dan pengguna Ciptain." />
+      <PageHeader
+        title="Ringkasan"
+        text={
+          data.pending
+            ? `${data.pending} pesanan menunggu diperiksa.`
+            : "Tidak ada pesanan yang menunggu."
+        }
+      />
 
-      <div className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-3">
-        <StatTile
-          label="Pendapatan (lunas)"
-          value={formatRupiah(data.revenue)}
-          className="col-span-2 from-emerald-700 to-teal-700 lg:col-span-1"
+      <div className="mb-8 grid gap-4 lg:grid-cols-[1fr_2fr]">
+        <div className="rounded-[20px] bg-teks p-5 text-white sm:p-6">
+          <p className="text-[#c9dbe9]">Pendapatan dari pesanan lunas</p>
+          <p className="mt-1 text-4xl font-extrabold tracking-tight tabular-nums">
+            {formatRupiah(data.revenue)}
+          </p>
+        </div>
+        <Angka
+          items={[
+            ["Menunggu bayar", data.pending],
+            ["Total pesanan", data.orders],
+            ["Template", data.templates],
+            ["Pengguna", data.users],
+          ]}
         />
-        <StatTile label="Total pesanan" value={data.orders} />
-        <StatTile
-          label="Menunggu bayar"
-          value={data.pending}
-          className="from-amber-700 to-orange-700"
-        />
-        <StatTile label="Template" value={data.templates} />
-        <StatTile label="Pengguna" value={data.users} />
-        <StatTile label="Admin" value={data.admins} />
       </div>
 
-      <section className="panel p-5 md:p-7">
+      <section className="panel p-5 md:p-6">
         <div className="mb-4 flex items-center justify-between gap-4">
           <h2 className="text-lg">Pesanan terbaru</h2>
           <Link href="/admin/orders" className="py-2 font-semibold text-utama hover:underline">
@@ -40,7 +47,7 @@ export default async function AdminDashboard() {
           </Link>
         </div>
         {data.recent.length === 0 ? (
-          <p className="py-8 text-center text-gray-600">Belum ada pesanan masuk.</p>
+          <p className="py-8 text-center text-teks-soft">Belum ada pesanan masuk.</p>
         ) : (
           <ul className="divide-y">
             {data.recent.map((order) => (
@@ -50,7 +57,7 @@ export default async function AdminDashboard() {
               >
                 <div className="min-w-0">
                   <p className="font-semibold">{order.customerName}</p>
-                  <p className="text-sm text-gray-600">
+                  <p className="text-sm text-teks-soft">
                     {orderCode(order.number)}, paket {order.plan.name},{" "}
                     {formatDate(order.createdAt)}
                   </p>

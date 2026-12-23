@@ -110,14 +110,14 @@ export default function CategoryManager({ categories, onClose }) {
                 {c.subcategories.map((s) => (
                   <li
                     key={s.id}
-                    className="inline-flex items-center rounded-full bg-blue-50 pl-4 text-sm"
+                    className="inline-flex items-center rounded-full bg-utama-muda pl-4 text-sm"
                   >
                     {s.name}
                     <button
                       type="button"
                       onClick={() => removeSubcategory(s)}
                       aria-label={`Hapus subkategori ${s.name}`}
-                      className="flex h-11 w-11 items-center justify-center text-gray-500 hover:text-red-600"
+                      className="flex h-11 w-11 items-center justify-center text-teks-soft hover:text-red-600"
                     >
                       <X size={16} />
                     </button>

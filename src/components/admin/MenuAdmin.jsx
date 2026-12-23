@@ -20,8 +20,8 @@ export function MenuSamping() {
           to={to}
           end={end}
           className={(isActive) =>
-            `flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold ${
-              isActive ? "bg-blue-100 text-blue-700" : "hover:bg-blue-50 hover:text-utama"
+            `flex min-h-[44px] items-center gap-3 rounded-full px-4 font-semibold ${
+              isActive ? "bg-lembut text-teks" : "hover:bg-utama-muda hover:text-utama"
             }`
           }
         >

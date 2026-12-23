@@ -52,7 +52,7 @@ export default function DaftarPengguna({ myId, users }) {
         <Search
           size={18}
           aria-hidden="true"
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-teks-soft"
         />
         <input
           type="search"
@@ -77,23 +77,21 @@ export default function DaftarPengguna({ myId, users }) {
                 <p className="font-semibold">
                   {u.name}
                   <span
-                    className={`ml-2 rounded-full px-3 py-1 text-xs font-semibold ${
-                      u.role === "admin"
-                        ? "bg-purple-100 text-purple-800"
-                        : "bg-blue-100 text-blue-800"
+                    className={`ml-2 rounded-full px-3 py-1 text-[13px] font-semibold ${
+                      u.role === "admin" ? "bg-teks text-white" : "bg-[#e6edf3]"
                     }`}
                   >
                     {u.role === "admin" ? "Admin" : "Pengguna"}
                   </span>
                 </p>
-                <p className="mt-1 break-words text-sm text-gray-600">
+                <p className="mt-1 break-words text-sm text-teks-soft">
                   {[u.email, u.phone, `daftar ${formatDate(u.createdAt)}`]
                     .filter(Boolean)
                     .join(", ")}
                 </p>
               </div>
               {u.id === myId ? (
-                <span className="text-sm text-gray-600">Akunmu</span>
+                <span className="text-sm text-teks-soft">Akunmu</span>
               ) : (
                 <div className="flex shrink-0 items-center gap-2">
                   <button
