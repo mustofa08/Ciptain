@@ -20,7 +20,6 @@
     "@electric-sql/pglite": "^0.6.4",
     "better-auth": "^1.7.31",
     "drizzle-orm": "^0.45.4",
-    "framer-motion": "^12.43.0",
     "lucide-react": "^0.552.0",
     "next": "^16.5.3",
     "pg": "^8.23.1",
