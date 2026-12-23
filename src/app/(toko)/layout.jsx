@@ -1,3 +1,4 @@
+import Bantuan from "@/components/Bantuan";
 import KakiHalaman from "@/components/KakiHalaman";
 import Navbar from "@/components/Navbar";
 import { getViewer } from "@/lib/session";
@@ -9,6 +10,7 @@ export default async function TokoLayout({ children }) {
       <Navbar signedIn={!!viewer} isAdmin={!!viewer?.isAdmin} />
       <main className="flex-1">{children}</main>
       <KakiHalaman />
+      <Bantuan />
     </div>
   );
 }

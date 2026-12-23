@@ -41,7 +41,7 @@ export default function KakiHalaman() {
       <Gelombang className="text-latar" />
       {isHome && <AjakanTanya />}
       <div
-        className={`wadah flex flex-col gap-6 pb-10 sm:flex-row sm:items-center sm:justify-between ${
+        className={`wadah flex flex-col gap-6 pb-28 sm:flex-row sm:items-center sm:justify-between ${
           isHome ? "border-t border-white/15 pt-10" : ""
         }`}
       >
