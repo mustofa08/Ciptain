@@ -1,0 +1,358 @@
+/*
+ * Undangan memakai satuan em. Ukuran dasarnya mengikuti lebar wadahnya, jadi
+ * komponen yang sama tampil utuh di HP tamu, di pratinjau, dan di kartu toko.
+ */
+.u-wadah {
+  container-type: inline-size;
+  width: 100%;
+}
+.u {
+  /* --bilah: tinggi bilah lain di layar yang sama. */
+  --layar: calc(100svh - var(--bilah, 0px));
+  position: relative;
+  overflow: hidden;
+  background: var(--latar);
+  color: var(--teks);
+  font-family: var(--huruf), Georgia, serif;
+  font-size: max(14px, 100cqw / 24);
+  line-height: 1.6;
+  text-align: center;
+  overflow-wrap: break-word;
+  font-variant-numeric: lining-nums;
+}
+.u-bingkai .u {
+  --layar: 177cqw;
+}
+.u-mini .u {
+  --layar: 178cqw;
+  font-size: calc(100cqw / 24);
+}
+.u h1,
+.u h2,
+.u h3 {
+  font-weight: 500;
+}
+.u section {
+  position: relative;
+  padding: 3.4em 1.9em;
+}
+.u-judul {
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-size: 1.9em;
+  line-height: 1.2;
+}
+.u-garis {
+  display: block;
+  width: 11em;
+  margin: 1em auto 1.6em;
+}
+.u-lembut {
+  color: var(--teks-lembut);
+}
+
+/* ---------- Sampul ---------- */
+.u .u-sampul {
+  display: flex;
+  min-height: var(--layar);
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.1em;
+  padding: 6em 2em;
+  isolation: isolate;
+}
+.u-nama {
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-size: 3.6em;
+  line-height: 1.05;
+}
+.u-nama span {
+  display: block;
+}
+.u-dan {
+  font-size: 0.6em;
+  line-height: 1.5;
+  color: var(--aksen);
+}
+.u-foto-sampul {
+  width: 11em;
+  height: 14em;
+  object-fit: cover;
+  border-radius: 6em;
+  border: 0.3em solid var(--kartu);
+  outline: 1px solid var(--aksen);
+}
+.u-tamu {
+  font-size: 1.3em;
+  font-weight: 600;
+}
+.u-tombol {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 0.5em 1.5em;
+  border-radius: 99em;
+  background: var(--aksen);
+  color: var(--di-aksen);
+  font-weight: 600;
+  text-decoration: none;
+}
+.u-tombol:disabled {
+  opacity: 0.6;
+}
+.u-tombol-garis {
+  background: transparent;
+  color: var(--aksen);
+  box-shadow: inset 0 0 0 1px var(--aksen);
+}
+.u :focus-visible {
+  outline: 3px solid var(--aksen);
+  outline-offset: 3px;
+}
+
+/* ---------- Isi ---------- */
+.u-mempelai {
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-size: 2.1em;
+  line-height: 1.2;
+}
+.u-kartu {
+  margin-top: 1.4em;
+  padding: 1.8em 1.4em;
+  border-radius: 1.2em;
+  background: var(--kartu);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aksen) 28%, transparent);
+}
+.u-acara {
+  font-family: var(--huruf-judul), Georgia, serif;
+  font-size: 1.5em;
+  color: var(--aksen);
+}
+.u-hitung {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.6em;
+}
+.u-hitung div {
+  padding: 0.8em 0.2em;
+  border-radius: 0.9em;
+  background: var(--kartu);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--aksen) 28%, transparent);
+}
+.u-hitung strong {
+  display: block;
+  font-size: 1.7em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.u-galeri {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6em;
+}
+.u-galeri img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border-radius: 0.8em;
+}
+.u-galeri img:first-child:nth-last-child(odd) {
+  grid-column: 1 / -1;
+  aspect-ratio: 4 / 3;
+}
+.u-nomor {
+  font-size: 1.35em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.u-kolom {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6em 0.9em;
+  border: 1px solid var(--aksen);
+  border-radius: 0.8em;
+  background: var(--latar);
+  color: var(--teks);
+  font-size: max(16px, 1em);
+}
+.u-pilihan {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5em;
+}
+.u-pilihan label {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2em;
+  border: 1px solid var(--aksen);
+  border-radius: 0.8em;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.u-pilihan label:has(:checked) {
+  background: var(--aksen);
+  color: var(--di-aksen);
+}
+.u-pilihan label:has(:focus-visible) {
+  outline: 3px solid var(--aksen);
+  outline-offset: 2px;
+}
+.u-ucapan {
+  text-align: left;
+}
+.u-ucapan li {
+  padding: 1em 0;
+  border-top: 1px solid color-mix(in srgb, var(--aksen) 30%, transparent);
+}
+
+/* ---------- Melati: rangkaian bunga di sudut ---------- */
+.u-melati {
+  --huruf: var(--f-cormorant);
+  --huruf-judul: var(--f-pinyon);
+}
+.u-melati .u-nama {
+  font-size: 4em;
+}
+.u-melati .u-judul,
+.u-melati .u-mempelai {
+  font-size: 2.6em;
+}
+.u-melati .u-acara {
+  font-size: 2em;
+}
+.u-sudut {
+  position: absolute;
+  z-index: -1;
+  width: 13em;
+}
+.u-sudut-1 {
+  top: 0;
+  left: 0;
+}
+.u-sudut-2 {
+  right: 0;
+  bottom: 0;
+  transform: rotate(180deg);
+}
+.u-sudut-3 {
+  top: 0;
+  right: 0;
+  width: 8em;
+  transform: scaleX(-1);
+}
+.u-sudut-4 {
+  bottom: 0;
+  left: 0;
+  width: 8em;
+  transform: scaleY(-1);
+}
+
+/* ---------- Senja: huruf besar rata kiri, matahari di cakrawala ---------- */
+.u-senja {
+  --huruf: var(--f-fraunces);
+  --huruf-judul: var(--f-fraunces);
+  text-align: left;
+}
+.u-senja .u-sampul {
+  gap: 0.8em;
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 1.5em 1.9em 3em;
+}
+.u-senja .u-nama {
+  font-size: 4.4em;
+  font-weight: 600;
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+}
+.u-senja .u-dan {
+  font-size: 0.6em;
+  line-height: 1.05;
+}
+.u-senja .u-matahari {
+  width: calc(100% + 3.8em);
+  max-width: none;
+  height: clamp(8em, calc(var(--layar) - 31em), 14em);
+  margin: auto -1.9em;
+}
+.u-senja .u-foto-sampul {
+  width: 100%;
+  height: 15em;
+  border-radius: 10em 10em 0 0;
+  border: 0;
+  outline: 0;
+}
+.u-senja .u-garis {
+  width: 100%;
+  margin-inline: 0;
+}
+.u-senja .u-kartu {
+  border-radius: 0;
+  padding-inline: 1.5em;
+}
+.u-senja .u-galeri img,
+.u-senja .u-hitung div {
+  border-radius: 0;
+}
+.u-senja .u-hitung {
+  text-align: center;
+}
+
+/* ---------- Kawung: pinggiran batik dan bingkai emas ---------- */
+.u-kawung {
+  --huruf: var(--f-cormorant);
+  --huruf-judul: var(--f-marcellus);
+}
+.u-kawung .u-nama {
+  font-size: 3.1em;
+}
+.u-pola {
+  position: absolute;
+  z-index: -1;
+  right: 0;
+  left: 0;
+  height: 7em;
+  opacity: 0.55;
+}
+.u-pola-atas {
+  top: 0;
+  mask-image: linear-gradient(#000 45%, transparent);
+}
+.u-pola-bawah {
+  bottom: 0;
+  mask-image: linear-gradient(transparent, #000 55%);
+}
+.u-kawung .u-sampul {
+  padding-block: 8.5em;
+}
+.u-kawung .u-kartu {
+  border-radius: 0.3em;
+  outline: 1px solid color-mix(in srgb, var(--aksen) 45%, transparent);
+  outline-offset: -0.5em;
+}
+
+/* ---------- Tanda air ---------- */
+.u-tanda-air {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  background-size: 15em 11em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .u-buka {
+    animation: u-muncul 0.7s ease-out;
+  }
+  @keyframes u-muncul {
+    from {
+      opacity: 0;
+      transform: translateY(1.5em);
+    }
+  }
+}
