@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, MapPin, Wallet } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
 import KartuPaket from "@/components/pembeli/KartuPaket";
-import { Maskot } from "@/components/ui";
+import { Gelombang, Maskot, TujuhTitik } from "@/components/ui";
 import SampulTemplate from "@/components/undangan/SampulTemplate";
 import { formatRupiah } from "@/lib/format";
-import { ADMIN_WA, whatsappLink } from "@/lib/orders";
 import { guestMessage } from "@/lib/undangan";
 
 const STEPS = [
@@ -92,7 +90,7 @@ function ContohPesan() {
     link: "ciptain/u/rani-bagas/budi",
   });
   return (
-    <figure className="muncul rounded-[28px] bg-utama-muda p-5 sm:p-8">
+    <figure className="muncul rounded-[28px] bg-lembut p-5 sm:p-8">
       <div className="ml-auto max-w-sm whitespace-pre-line rounded-[20px] rounded-br-md bg-[#d9fdd3] p-4 text-[15px] leading-relaxed shadow-sm">
         {message}
       </div>
@@ -120,8 +118,13 @@ function ContohPesan() {
 export default function Beranda({ viewer, templates, packages }) {
   return (
     <>
-      <section className="overflow-hidden">
-        <div className="wadah grid items-center gap-12 py-12 md:grid-cols-[1.05fr_1fr] md:gap-8 md:py-16">
+      <section className="relative overflow-hidden">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0">
+          <div className="absolute -right-24 -top-32 h-[26rem] w-[34rem] rounded-[46%_54%_58%_42%/52%_44%_56%_48%] bg-lembut/70" />
+          <div className="absolute -left-40 bottom-6 h-72 w-[26rem] rounded-[55%_45%_42%_58%/60%_55%_45%_40%] bg-lembut/60" />
+          <TujuhTitik className="absolute left-[38%] top-8 hidden w-56 text-slime/25 md:block" />
+        </div>
+        <div className="wadah relative grid items-center gap-12 pb-16 pt-12 md:grid-cols-[1.05fr_1fr] md:gap-8 md:pb-24 md:pt-20">
           <div>
             <h1 className="max-w-xl text-[2.6rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
               Undangan pernikahan, siap dikirim lewat WhatsApp
@@ -161,7 +164,8 @@ export default function Beranda({ viewer, templates, packages }) {
         </div>
       </section>
 
-      <section className="border-t py-16 md:py-24">
+      <section className="relative bg-white pb-16 pt-28 md:pb-24 md:pt-44">
+        <Gelombang className="text-latar" />
         <div className="wadah">
           <h2 className="judul-bagian">Empat langkah sampai ke tamu</h2>
           <ol className="mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
@@ -186,7 +190,8 @@ export default function Beranda({ viewer, templates, packages }) {
         </div>
       </section>
 
-      <section className="border-t py-16 md:py-24">
+      <section className="relative pb-16 pt-28 md:pb-24 md:pt-44">
+        <Gelombang flip className="text-white" />
         <div className="wadah grid items-center gap-10 md:grid-cols-2 md:gap-16">
           <div>
             <h2 className="judul-bagian">Satu link untuk satu tamu</h2>
@@ -211,7 +216,8 @@ export default function Beranda({ viewer, templates, packages }) {
       </section>
 
       {packages.length > 0 && (
-        <section className="border-t bg-latar py-16 md:py-24">
+        <section className="relative bg-white pb-16 pt-28 md:pb-24 md:pt-44">
+          <Gelombang className="text-latar" />
           <div className="wadah">
             <h2 className="judul-bagian">Harga paket</h2>
             <p className="mt-3 text-lg text-teks-soft">
@@ -219,7 +225,7 @@ export default function Beranda({ viewer, templates, packages }) {
             </p>
             <div className="mt-8 grid gap-4 md:grid-cols-3">
               {packages.map((plan) => (
-                <div key={plan.id} className="muncul panel p-6">
+                <div key={plan.id} className="muncul rounded-[24px] bg-latar p-6 sm:p-7">
                   <KartuPaket plan={plan} />
                 </div>
               ))}
@@ -228,10 +234,11 @@ export default function Beranda({ viewer, templates, packages }) {
         </section>
       )}
 
-      <section className="border-t py-16 md:py-24">
+      <section className={`relative pb-16 md:pb-20 ${packages.length ? "pt-28 md:pt-44" : "pt-4"}`}>
+        {packages.length > 0 && <Gelombang flip className="text-white" />}
         <div className="wadah grid gap-8 md:grid-cols-[1fr_1.6fr] md:gap-16">
           <h2 className="judul-bagian">Yang sering ditanyakan</h2>
-          <div className="divide-y border-y">
+          <div className="divide-y rounded-[24px] bg-white px-5 sm:px-7">
             {QUESTIONS.map(([question, answer]) => (
               <details key={question} className="group py-1">
                 <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
@@ -246,24 +253,6 @@ export default function Beranda({ viewer, templates, packages }) {
               </details>
             ))}
           </div>
-        </div>
-      </section>
-
-      <section className="wadah pb-16 md:pb-24">
-        <div className="flex flex-col items-center gap-6 rounded-[32px] bg-teks px-6 py-10 text-center text-white sm:flex-row sm:px-12 sm:text-left">
-          <Maskot pose="slime-sapa" className="w-36 shrink-0" />
-          <div className="flex-1">
-            <h2 className="text-2xl sm:text-3xl">Masih ragu? Tanya dulu</h2>
-            <p className="mt-2 text-[#c9dbe9]">Admin membalas lewat WhatsApp.</p>
-          </div>
-          <a
-            href={whatsappLink(ADMIN_WA, "Halo Admin, saya mau bertanya tentang undangan digital.")}
-            target="_blank"
-            rel="noreferrer"
-            className="btn btn-utama"
-          >
-            <FaWhatsapp size={20} aria-hidden="true" /> Tanya admin
-          </a>
         </div>
       </section>
     </>

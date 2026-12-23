@@ -36,6 +36,34 @@ const CROWN = [
   [124, 53, 4.4],
 ];
 
+/** Tujuh titik mahkota sebagai hiasan latar. */
+export const TujuhTitik = ({ className }) => (
+  <svg viewBox="4 26 127 34" className={`fill-current ${className}`} aria-hidden="true">
+    {CROWN.map(([x, y, r]) => (
+      <circle key={x} cx={x} cy={y} r={r} />
+    ))}
+  </svg>
+);
+
+/**
+ * Tetesan slime dari seksi di atasnya. Taruh paling awal di dalam seksi yang
+ * relative, dengan warna teks sama seperti latar seksi di atasnya.
+ */
+export const Gelombang = ({ className = "", flip = false }) => (
+  <div
+    aria-hidden="true"
+    className="pointer-events-none absolute inset-x-0 -top-px overflow-hidden"
+  >
+    <svg
+      viewBox="0 0 1440 90"
+      preserveAspectRatio="none"
+      className={`relative left-1/2 h-[56px] w-[max(100%+8px,1000px)] -translate-x-1/2 fill-current md:h-[90px] ${flip ? "-scale-x-100" : ""} ${className}`}
+    >
+      <path d="M0 0H1440V34C1390 34 1380 62 1335 62C1285 62 1285 26 1225 26C1160 26 1165 84 1105 84C1045 84 1050 36 985 36C915 36 905 56 850 56C790 56 790 22 725 22C655 22 660 74 600 74C540 74 545 32 480 32C410 32 415 60 355 60C295 60 300 20 235 20C165 20 175 88 115 88C60 88 60 34 0 34Z" />
+    </svg>
+  </div>
+);
+
 export function Loading({ text = "Memuat..." }) {
   return (
     <div role="status" className="flex flex-col items-center gap-3 py-20 text-teks-soft">
@@ -51,7 +79,7 @@ export function Loading({ text = "Memuat..." }) {
 
 export function EmptyState({ title, text, pose = "slime", children }) {
   return (
-    <div className="flex flex-col items-center rounded-[28px] bg-utama-muda px-6 py-12 text-center">
+    <div className="flex flex-col items-center rounded-[28px] bg-white px-6 py-12 text-center">
       <Maskot pose={pose} className="w-28" />
       <h2 className="mt-4 text-xl">{title}</h2>
       {text && <p className="mt-2 max-w-md text-teks-soft">{text}</p>}
