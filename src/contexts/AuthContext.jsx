@@ -1,107 +1,74 @@
-import React from "react";
-import { createContext, useContext, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabaseClient";
+import { AuthContext } from "../hooks/useAuth";
 
-const AuthContext = createContext();
+const NO_PROFILE = { userId: null, data: null, error: null };
 
-export const AuthProvider = ({ children }) => {
+export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [profileState, setProfileState] = useState(NO_PROFILE);
+  const [attempt, setAttempt] = useState(0);
+  const userId = user?.id ?? null;
 
-  // 🔹 Ambil session pertama kali saat aplikasi dijalankan
+  // Supabase langsung mengirim sesi awal (INITIAL_SESSION) ke listener ini.
   useEffect(() => {
-    const initSession = async () => {
-      try {
-        setLoading(true);
-
-        // 🔸 Ambil session login dari Supabase
-        const {
-          data: { session },
-          error,
-        } = await supabase.auth.getSession();
-
-        if (error) console.error("⚠️ Gagal mengambil session:", error);
-
-        if (session?.user) {
-          setUser(session.user);
-          loadProfile(session.user.id); // 🚀 Non-blocking (tanpa await)
-        } else {
-          setUser(null);
-          setProfile(null);
-        }
-      } catch (err) {
-        console.error("⚠️ Gagal memuat session:", err.message);
-      } finally {
-        // ✅ Jangan menunggu query profile selesai
-        setLoading(false);
-      }
-    };
-
-    initSession();
-
-    // 🔁 Pantau perubahan login/logout Supabase
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log("🌀 Auth event:", event);
-
-      if (session?.user) {
-        setUser(session.user);
-        loadProfile(session.user.id);
-      } else {
-        setUser(null);
-        setProfile(null);
-      }
-
-      setLoading(false);
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      setSessionReady(true);
     });
-
-    // 🔚 Cleanup listener saat komponen unmount
     return () => subscription.unsubscribe();
   }, []);
 
-  // 🔹 Fungsi untuk memuat data profile dari tabel `profiles`
-  const loadProfile = async (userId) => {
-    try {
-      const { data, error } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", userId)
-        .maybeSingle(); // ✅ aman meskipun data kosong
-
-      if (error) {
-        console.warn("⚠️ loadProfile error:", error.message);
-        setProfile(null);
-        return;
-      }
-
-      if (!data) {
-        console.warn("⚠️ Tidak ditemukan data profil untuk user:", userId);
-      }
-
-      setProfile(data ?? null);
-    } catch (err) {
-      console.error("⚠️ Gagal memuat profil:", err.message);
-      setProfile(null);
+  useEffect(() => {
+    if (!userId) {
+      setProfileState(NO_PROFILE);
+      return;
     }
-  };
+    let active = true;
+    supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (active) setProfileState({ userId, data, error });
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, attempt]);
 
-  // 🔹 Nilai context yang bisa diakses seluruh aplikasi
-  const value = { user, profile, loading, setUser, setProfile };
+  const reloadProfile = useCallback(() => {
+    setProfileState(NO_PROFILE);
+    setAttempt((n) => n + 1);
+  }, []);
 
-  return (
-    <AuthContext.Provider value={value}>
-      {loading ? (
-        <div className="flex items-center justify-center min-h-screen text-gray-500">
-          Memuat sesi pengguna...
-        </div>
-      ) : (
-        children
-      )}
-    </AuthContext.Provider>
-  );
-};
+  const updateProfile = useCallback((changes) => {
+    setProfileState((prev) => ({ ...prev, data: { ...prev.data, ...changes } }));
+  }, []);
 
-// 🔹 Hook custom biar mudah dipakai di seluruh komponen
-export const useAuth = () => useContext(AuthContext);
+  const logout = useCallback(async () => {
+    const { error } = await supabase.auth.signOut();
+    // Kalau server tidak terjangkau, tetap keluar dari perangkat ini.
+    if (error) await supabase.auth.signOut({ scope: "local" });
+  }, []);
+
+  const value = useMemo(() => {
+    const current = profileState.userId === userId ? profileState : NO_PROFILE;
+    return {
+      user,
+      profile: current.data,
+      profileError: current.error,
+      isAdmin: current.data?.role === "admin",
+      loading: !sessionReady || (!!userId && current.userId === null),
+      reloadProfile,
+      updateProfile,
+      logout,
+    };
+  }, [user, userId, sessionReady, profileState, reloadProfile, updateProfile, logout]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}

@@ -1,128 +1,82 @@
 import React from "react";
-import { Outlet, Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import {
-  LogOut,
-  LayoutDashboard,
+  ClipboardList,
+  ExternalLink,
   FileText,
+  LayoutDashboard,
+  LogOut,
   Settings,
   Users,
-  ClipboardList,
-  Home,
 } from "lucide-react";
-import { useAuth } from "../contexts/AuthContext";
-import { supabase } from "../lib/supabaseClient";
-import { motion } from "framer-motion";
+import { BottomNav } from "../components/Navbar";
+import { Logo } from "../components/ui";
+import { useAuth } from "../hooks/useAuth";
+
+const MENU = [
+  { to: "/admin", label: "Ringkasan", icon: LayoutDashboard, end: true },
+  { to: "/admin/orders", label: "Pesanan", icon: ClipboardList },
+  { to: "/admin/templates", label: "Template", icon: FileText },
+  { to: "/admin/users", label: "Pengguna", icon: Users },
+  { to: "/admin/settings", label: "Akun", icon: Settings },
+];
 
 export default function AdminLayout() {
-  const { profile } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-
-  const menuItems = [
-    { name: "Home", path: "/", icon: Home },
-    { name: "Dashboard", path: "/admin", icon: LayoutDashboard },
-    { name: "Orders", path: "/admin/orders", icon: ClipboardList },
-    { name: "Templates", path: "/admin/templates", icon: FileText },
-    { name: "Users", path: "/admin/users", icon: Users },
-    { name: "Settings", path: "/admin/settings", icon: Settings },
-  ];
-
-  async function handleLogout() {
-    await supabase.auth.signOut();
-    navigate("/login");
-  }
+  const { profile, logout } = useAuth();
 
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-blue-50">
-      {/* ================= SIDEBAR (DESKTOP) ================= */}
-      <aside className="hidden md:flex w-64 lg:w-72 bg-white border-r shadow-md flex-col">
-        <div className="flex-1">
-          {/* Brand */}
-          <div className="p-6 border-b border-gray-200">
-            <Link to="/admin">
-              <h1 className="text-2xl font-extrabold text-blue-600 tracking-tight">
-                Ciptain<span className="text-gray-800"> Admin</span>
-              </h1>
-            </Link>
-            <p className="text-sm text-gray-500 mt-1">
-              👋 {profile?.username || "Administrator"}
-            </p>
-          </div>
+    <div className="min-h-screen bg-gradient-to-br from-gray-50 to-blue-50 md:flex">
+      <aside className="flex items-center justify-between border-b bg-white px-5 py-3 text-gray-700 shadow-sm md:sticky md:top-0 md:h-screen md:w-64 md:border-b-0 md:border-r md:shrink-0 md:flex-col md:items-stretch md:justify-start md:px-4 md:py-6">
+        <Link to="/admin" className="md:px-3" aria-label="Ciptain Admin">
+          <Logo suffix="Admin" />
+        </Link>
+        <p className="mt-3 hidden truncate px-3 text-sm text-gray-500 md:block">
+          {profile?.username || "Administrator"}
+        </p>
 
-          {/* Menu */}
-          <nav className="mt-4 px-3 space-y-1">
-            {menuItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              const Icon = item.icon;
+        <nav aria-label="Admin" className="mt-6 hidden flex-1 flex-col gap-1 md:flex">
+          {MENU.map(({ to, label, end, icon: Icon }) => (
+            <NavLink
+              key={to}
+              to={to}
+              end={end}
+              className={({ isActive }) =>
+                `flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold ${
+                  isActive ? "bg-blue-100 text-blue-700" : "hover:bg-blue-50 hover:text-utama"
+                }`
+              }
+            >
+              <Icon size={20} aria-hidden="true" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
 
-              return (
-                <motion.div key={item.name} whileHover={{ scale: 1.03 }}>
-                  <Link
-                    to={item.path}
-                    className={`flex items-center gap-3 p-2.5 rounded-lg text-sm font-medium transition ${
-                      isActive
-                        ? "bg-blue-100 text-blue-700 shadow-sm"
-                        : "text-gray-700 hover:bg-blue-50 hover:text-blue-600"
-                    }`}
-                  >
-                    <Icon size={18} />
-                    {item.name}
-                  </Link>
-                </motion.div>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Logout */}
-        <div className="p-4 border-t">
-          <motion.button
-            whileHover={{ scale: 1.04 }}
-            onClick={handleLogout}
-            className="w-full flex items-center justify-center gap-2 bg-red-50 text-red-600 hover:bg-red-100 rounded-lg py-2.5 font-semibold"
+        <div className="flex gap-1 md:flex-col">
+          <Link
+            to="/"
+            className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold hover:bg-blue-50"
           >
-            <LogOut size={18} />
-            Keluar
-          </motion.button>
+            <ExternalLink size={20} aria-hidden="true" />
+            <span className="sr-only md:not-sr-only">Lihat toko</span>
+          </Link>
+          <button
+            type="button"
+            onClick={logout}
+            className="flex min-h-[44px] items-center gap-3 rounded-xl px-3 font-semibold text-red-600 hover:bg-red-50"
+          >
+            <LogOut size={20} aria-hidden="true" />
+            <span className="sr-only md:not-sr-only">Keluar</span>
+          </button>
         </div>
       </aside>
 
-      {/* ================= MAIN CONTENT ================= */}
-      <main className="flex-1 p-4 md:p-8 pb-24 md:pb-8 overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="max-w-6xl mx-auto"
-        >
+      <main className="min-w-0 flex-1 px-5 py-8 pb-24 md:px-10 md:pb-12">
+        <div className="mx-auto max-w-6xl">
           <Outlet />
-        </motion.div>
-      </main>
-
-      {/* ================= BOTTOM NAVBAR (MOBILE) ================= */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-white border-t shadow-lg">
-        <div className="flex justify-around items-center h-16">
-          {menuItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-
-            return (
-              <Link
-                key={item.name}
-                to={item.path}
-                className={`flex flex-col items-center justify-center gap-1 text-xs transition ${
-                  isActive
-                    ? "text-blue-600"
-                    : "text-gray-500 hover:text-blue-500"
-                }`}
-              >
-                <Icon size={22} />
-                <span className="text-[11px]">{item.name}</span>
-              </Link>
-            );
-          })}
         </div>
-      </nav>
+      </main>
+      <BottomNav items={MENU} />
     </div>
   );
 }

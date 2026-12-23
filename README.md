@@ -1,16 +1,25 @@
-# React + Vite
+# Ciptain
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Toko template undangan digital dan portofolio. Dibuat dengan React, Vite, Tailwind CSS, dan Supabase.
 
-Currently, two official plugins are available:
+## Menjalankan
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+Alamat dan kunci Supabase dibaca dari file `.env` (`VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`).
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Pengaturan Supabase
 
-## Expanding the ESLint configuration
+1. Jalankan `supabase/pengaman.sql` di SQL Editor. Isinya menjaga supaya pembeli tidak bisa mengubah harga pesanan atau menjadikan dirinya admin.
+2. Di Authentication > URL Configuration, tambahkan `https://alamat-toko/login` dan `https://alamat-toko/reset-password` ke Redirect URLs. Tanpa ini, link lupa password tidak membuka halaman yang benar.
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+## Susunan kode
+
+- `src/pages`: halaman toko, akun pembeli, dan admin
+- `src/components`: bagian tampilan yang dipakai bersama
+- `src/hooks`: data login, template, dan favorit
+- `src/lib`: format harga dan nomor HP, gambar, dan akses database
+- `tailwind.config.cjs` dan `src/index.css`: warna, tombol, dan kolom isian

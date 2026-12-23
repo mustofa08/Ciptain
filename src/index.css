@@ -2,16 +2,69 @@
 @tailwind components;
 @tailwind utilities;
 
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(-5px);
+@layer base {
+  html {
+    scroll-behavior: smooth;
   }
-  to {
-    opacity: 1;
-    transform: translateY(0);
+  body {
+    @apply bg-white text-teks antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-bold;
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
   }
 }
-.animate-fadeIn {
-  animation: fadeIn 0.2s ease-out;
+
+@layer components {
+  .btn {
+    @apply inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full border border-transparent px-6 text-base font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .btn-utama {
+    @apply bg-utama text-white hover:bg-utama-gelap;
+  }
+  .btn-garis {
+    @apply border-gray-300 bg-white text-gray-700 hover:bg-gray-50;
+  }
+  .btn-bahaya {
+    @apply bg-red-700 text-white hover:bg-red-800;
+  }
+  .btn-kecil {
+    @apply min-h-[44px] px-4 text-sm;
+  }
+  .btn-ikon {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-utama-muda disabled:opacity-50;
+  }
+  .kolom {
+    @apply block min-h-[46px] w-full rounded-lg border border-gray-300 bg-white px-4 py-2 text-base text-teks placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:text-teks-soft;
+  }
+  .chip {
+    @apply min-h-[44px] shrink-0 whitespace-nowrap rounded-full border border-teks-garis bg-white px-5 text-sm font-medium text-gray-700 transition-colors hover:bg-blue-50;
+  }
+  .chip[aria-pressed="true"] {
+    @apply border-transparent bg-gradient-to-r from-blue-600 to-cyan-500 text-white shadow-md;
+  }
+  .panel {
+    @apply rounded-2xl border border-teks-garis bg-white shadow-md;
+  }
+  .wadah {
+    @apply mx-auto w-full max-w-6xl px-5 md:px-8;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

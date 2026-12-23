@@ -1,43 +1,55 @@
-import React from "react";
-import { useEffect, useState, useRef } from "react";
-import { supabase } from "../../lib/supabaseClient";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useCallback, useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
 import {
-  CheckCircle,
-  Clock,
-  XCircle,
-  RefreshCw,
-  Bell,
-  DollarSign,
-  Package,
-  Ban,
-} from "lucide-react";
+  EmptyState,
+  LoadError,
+  Loading,
+  PageHeader,
+  StatTile,
+  StatusBadge,
+} from "../../components/ui";
+import { useAuth } from "../../hooks/useAuth";
+import { useFeedback } from "../../hooks/useFeedback";
+import { fetchAll, mutate } from "../../lib/db";
+import {
+  displayPrice,
+  formatDate,
+  formatRupiah,
+  normalizePhone,
+  parsePrice,
+} from "../../lib/format";
+import { ORDER_STATUS, ORDER_STATUSES, whatsappLink } from "../../lib/orders";
+import { supabase } from "../../lib/supabaseClient";
+
+const ALL = "Semua";
 
 export default function AdminOrders() {
+  const { profile } = useAuth();
+  const { toast, confirm } = useFeedback();
   const [orders, setOrders] = useState([]);
-  const [filter, setFilter] = useState("Semua");
-  const [loading, setLoading] = useState(false);
-  const [newOrderAlert, setNewOrderAlert] = useState(null);
-  const soundRef = useRef(null);
+  const [filter, setFilter] = useState(ALL);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [savingId, setSavingId] = useState(null);
 
-  // =====================================================
-  // 🔹 Fetch awal
-  // =====================================================
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     setLoading(true);
-    const { data, error } = await supabase
-      .from("orders")
-      .select("*")
-      .order("created_at", { ascending: false });
+    setFailed(false);
+    try {
+      setOrders(
+        await fetchAll(() =>
+          supabase.from("orders").select("*").order("created_at", { ascending: false }).order("id"),
+        ),
+      );
+    } catch (err) {
+      console.error("Gagal memuat pesanan:", err);
+      setFailed(true);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
 
-    if (error) console.error("❌ Gagal memuat orders:", error.message);
-    else setOrders(data);
-    setLoading(false);
-  };
-
-  // =====================================================
-  // 🔹 Realtime listener (auto update order baru)
-  // =====================================================
   useEffect(() => {
     fetchOrders();
 
@@ -45,389 +57,168 @@ export default function AdminOrders() {
       .channel("orders-realtime")
       .on(
         "postgres_changes",
-        { event: "INSERT", schema: "public", table: "orders" },
-        (payload) => {
-          console.log("🆕 Order baru masuk:", payload.new);
-          setOrders((prev) => [payload.new, ...prev]);
-          if (soundRef.current) soundRef.current.play();
-          setNewOrderAlert({
-            name: payload.new.customer_name,
-            template: payload.new.template_name,
+        { event: "*", schema: "public", table: "orders" },
+        ({ eventType, new: row, old }) => {
+          setOrders((prev) => {
+            if (eventType === "DELETE") return prev.filter((o) => o.id !== old.id);
+            if (prev.some((o) => o.id === row.id)) {
+              return prev.map((o) => (o.id === row.id ? { ...o, ...row } : o));
+            }
+            return eventType === "INSERT" ? [row, ...prev] : prev;
           });
-          setTimeout(() => setNewOrderAlert(null), 5000);
-        }
+          if (eventType === "INSERT") {
+            toast(`Pesanan baru dari ${row.customer_name}: ${row.template_name}`);
+          }
+        },
       )
       .subscribe();
 
     return () => {
       supabase.removeChannel(channel);
     };
-  }, []);
+  }, [fetchOrders, toast]);
 
-  // =====================================================
-  // 🔹 Update Status Order + Log perubahan status
-  // =====================================================
-  const handleStatusChange = async (id, newStatus) => {
-    const order = orders.find((o) => o.id === id);
-    if (!order) return;
+  const handleStatusChange = async (order, status) => {
+    const agreed = await confirm({
+      title: `Ubah status menjadi "${status}"?`,
+      text: `Pesanan ${order.customer_name}, ${order.template_name}.`,
+      action: "Ubah status",
+      danger: status === ORDER_STATUS.CANCELLED,
+    });
+    if (!agreed) return;
 
-    const oldStatus = order.status;
+    setSavingId(order.id);
+    try {
+      await mutate(supabase.from("orders").update({ status }).eq("id", order.id));
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? { ...o, status } : o)));
+      toast("Status pesanan diperbarui.");
 
-    const { error } = await supabase
-      .from("orders")
-      .update({ status: newStatus })
-      .eq("id", id);
-
-    if (error) {
-      console.error("❌ Gagal update status:", error.message);
-      return;
+      const { error } = await supabase.from("order_logs").insert([
+        {
+          order_id: order.id,
+          old_status: order.status,
+          new_status: status,
+          changed_by: profile.username || "Admin",
+        },
+      ]);
+      if (error) console.warn("Riwayat status tidak tercatat:", error.message);
+    } catch (err) {
+      console.error("Gagal mengubah status:", err);
+      toast("Status gagal diubah. Coba lagi.", "gagal");
+    } finally {
+      setSavingId(null);
     }
-
-    await supabase.from("order_logs").insert([
-      {
-        order_id: id,
-        old_status: oldStatus,
-        new_status: newStatus,
-        changed_by: "Admin",
-      },
-    ]);
-
-    setOrders((prev) =>
-      prev.map((o) => (o.id === id ? { ...o, status: newStatus } : o))
-    );
   };
 
-  // =====================================================
-  // 💰 Hitung pendapatan (hanya order selesai)
-  // =====================================================
-  const totalRevenue = orders.reduce((sum, o) => {
-    const price = parseInt(o.price.replace(/[^\d]/g, "")) || 0;
-    if (o.status === "Selesai") return sum + price;
-    return sum;
-  }, 0);
+  const count = (status) => orders.filter((o) => o.status === status).length;
+  const revenue = orders
+    .filter((o) => o.status === ORDER_STATUS.DONE)
+    .reduce((sum, o) => sum + parsePrice(o.price), 0);
+  const shown = filter === ALL ? orders : orders.filter((o) => o.status === filter);
 
-  // =====================================================
-  // 🔹 Filter data
-  // =====================================================
-
-  const filteredOrders = React.useMemo(() => {
-    return filter === "Semua"
-      ? orders
-      : orders.filter((o) => o.status === filter);
-  }, [orders, filter]);
-
-  // =====================================================
-  // 📊 Statistik ringkas (berdasarkan status)
-  // =====================================================
-  const summary = {
-    total: orders.length,
-    pending: orders.filter((o) => o.status === "Menunggu Pembayaran").length,
-    process: orders.filter((o) => o.status === "Diproses").length,
-    success: orders.filter((o) => o.status === "Selesai").length,
-    cancel: orders.filter((o) => o.status === "Dibatalkan").length,
-  };
-
-  // =====================================================
-  // 🧱 UI
-  // =====================================================
   return (
-    <div className="relative px-4 sm:px-6 lg:px-8 py-6">
-      {/* 🔔 Suara notifikasi */}
-      {/* <audio
-        ref={soundRef}
-        src="https://cdn.pixabay.com/audio/2022/03/15/audio_6f1b17f38d.mp3"
-        preload="auto"
-      /> */}
-
-      {/* 🔥 Popup notifikasi visual */}
-      <AnimatePresence>
-        {newOrderAlert && (
-          <motion.div
-            initial={{ opacity: 0, y: -30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -30 }}
-            className="fixed top-5 right-5 bg-white border border-blue-200 shadow-lg rounded-2xl px-5 py-3 flex items-center gap-3 z-50"
-          >
-            <Bell className="text-blue-600" size={22} />
-            <div>
-              <p className="text-sm text-gray-700 font-medium">
-                Order baru dari <b>{newOrderAlert.name}</b>
-              </p>
-              <p className="text-xs text-gray-500">
-                Template: {newOrderAlert.template}
-              </p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between mb-8">
-        <div>
-          <h1 className="text-2xl font-bold text-blue-600">📦 Kelola Order</h1>
-          <p className="text-gray-600 mt-1">
-            Pantau dan kelola semua pesanan pengguna di platform Ciptain 💼
-          </p>
-        </div>
-
-        <motion.button
-          whileHover={{ scale: 1.05 }}
+    <>
+      <PageHeader title="Pesanan" text="Pantau dan ubah status pesanan pelanggan.">
+        <button
+          type="button"
           onClick={fetchOrders}
           disabled={loading}
-          className="
-            flex items-center gap-2
-            px-4 py-2
-            bg-blue-600 hover:bg-blue-700
-            text-white rounded-lg shadow-md
-            text-sm sm:text-base
-            self-start sm:self-auto
-          "
+          className="btn btn-garis btn-kecil"
         >
-          <RefreshCw className={loading ? "animate-spin" : ""} size={18} />
-          {loading ? "Memuat..." : "Refresh"}
-        </motion.button>
-      </div>
+          <RefreshCw size={18} className={loading ? "animate-spin" : ""} aria-hidden="true" />
+          Muat ulang
+        </button>
+      </PageHeader>
 
-      {/* Pendapatan */}
-      <motion.div
-        whileHover={{ scale: 1.02 }}
-        className="mb-8 bg-gradient-to-r from-emerald-500 to-teal-400 text-white rounded-2xl p-5 shadow-lg flex justify-between items-center"
-      >
-        <div>
-          <h2 className="text-lg font-semibold">Pendapatan Bersih</h2>
-          <p className="text-2xl font-bold mt-1">
-            Rp {totalRevenue.toLocaleString("id-ID")}
-          </p>
-        </div>
-        <DollarSign size={40} className="opacity-80" />
-      </motion.div>
-
-      {/* Statistik ringkasan */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mb-10">
-        <SummaryCard
-          label="Total Order"
-          value={summary.total}
-          icon={Package}
-          color="from-blue-500 to-blue-400"
-        />
-        <SummaryCard
-          label="Menunggu Pembayaran"
-          value={summary.pending}
-          icon={DollarSign}
-          color="from-yellow-400 to-yellow-300"
-        />
-        <SummaryCard
-          label="Sedang Diproses"
-          value={summary.process}
-          icon={Clock}
-          color="from-sky-500 to-sky-400"
-        />
-        <SummaryCard
-          label="Selesai (Dibayar)"
-          value={summary.success}
-          icon={CheckCircle}
-          color="from-green-500 to-green-400"
-        />
-        <SummaryCard
-          label="Dibatalkan"
-          value={summary.cancel}
-          icon={Ban}
-          color="from-red-500 to-rose-400"
-        />
-      </div>
-
-      {/* Filter status */}
-      <div className="mb-4 flex gap-2 overflow-x-auto pb-2">
-        {[
-          "Semua",
-          "Menunggu Pembayaran",
-          "Diproses",
-          "Selesai",
-          "Dibatalkan",
-        ].map((status) => (
-          <button
-            key={status}
-            onClick={() => setFilter(status)}
-            className={`px-4 py-2 rounded-full
-  text-xs sm:text-sm
-  whitespace-nowrap font-medium transition-all ${
-    filter === status
-      ? "bg-blue-600 text-white shadow"
-      : "bg-gray-100 text-gray-700 hover:bg-gray-200"
-  }`}
-          >
-            {status}
-          </button>
-        ))}
-      </div>
-
-      {/* ================= LIST ORDER ================= */}
-
-      {/* DESKTOP TABLE */}
-      <div className="hidden md:block overflow-x-auto bg-white rounded-2xl shadow-md border border-gray-100">
-        <table className="min-w-full text-sm">
-          <thead className="bg-gray-50 border-b">
-            <tr className="text-gray-700">
-              <th className="py-3 px-4 text-left">Nama</th>
-              <th className="py-3 px-4 text-left">Template</th>
-              <th className="py-3 px-4 text-left">Harga</th>
-              <th className="py-3 px-4 text-left">Metode</th>
-              <th className="py-3 px-4 text-left">Status</th>
-              <th className="py-3 px-4 text-center">Aksi</th>
-            </tr>
-          </thead>
-          <tbody>
-            {filteredOrders.length === 0 ? (
-              <tr>
-                <td
-                  colSpan="6"
-                  className="text-center py-8 text-gray-500 italic"
-                >
-                  Tidak ada data untuk ditampilkan 😅
-                </td>
-              </tr>
-            ) : (
-              filteredOrders.map((o) => (
-                <tr
-                  key={o.id}
-                  className="border-b hover:bg-blue-50/50 transition"
-                >
-                  <td className="py-3 px-4">{o.customer_name}</td>
-                  <td className="py-3 px-4">{o.template_name}</td>
-                  <td className="py-3 px-4">{o.price}</td>
-                  <td className="py-3 px-4">{o.payment_method}</td>
-                  <td className="py-3 px-4">
-                    <StatusBadge status={o.status} />
-                  </td>
-                  <td className="py-3 px-4 text-center">
-                    <ActionButtons
-                      id={o.id}
-                      status={o.status}
-                      handleStatusChange={handleStatusChange}
-                    />
-                  </td>
-                </tr>
-              ))
-            )}
-          </tbody>
-        </table>
-      </div>
-
-      {/* MOBILE CARD LIST */}
-
-      <div className="md:hidden space-y-4">
-        {filteredOrders.length === 0 && (
-          <p className="text-center text-gray-500 italic py-8">
-            Tidak ada data untuk ditampilkan 😅
-          </p>
-        )}
-
-        {filteredOrders.map((o) => (
-          <div key={o.id} className="bg-white rounded-xl border shadow-sm p-4">
-            <div className="flex justify-between items-start">
-              <div>
-                <p className="font-semibold">{o.customer_name}</p>
-                <p className="text-sm text-gray-500">{o.template_name}</p>
-              </div>
-              <StatusBadge status={o.status} />
-            </div>
-
-            <div className="mt-3 text-sm space-y-1">
-              <p>
-                <b>Harga:</b> {o.price}
-              </p>
-              <p>
-                <b>Metode:</b> {o.payment_method}
-              </p>
-            </div>
-
-            <div className="mt-4">
-              <ActionButtons
-                id={o.id}
-                status={o.status}
-                handleStatusChange={handleStatusChange}
-              />
-            </div>
+      {failed ? (
+        <LoadError text="Pesanan gagal dimuat" onRetry={fetchOrders} />
+      ) : loading && orders.length === 0 ? (
+        <Loading text="Memuat pesanan..." />
+      ) : (
+        <>
+          <div className="mb-8 sm:max-w-sm">
+            <StatTile
+              label="Pendapatan dari pesanan selesai"
+              value={formatRupiah(revenue)}
+              className="from-emerald-700 to-teal-700"
+            />
           </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
-/* 🔹 Komponen Status Badge */
-function StatusBadge({ status }) {
-  const statusMap = {
-    "Menunggu Pembayaran": "bg-yellow-100 text-yellow-700",
-    Diproses: "bg-sky-100 text-sky-700",
-    Selesai: "bg-green-100 text-green-700",
-    Dibatalkan: "bg-red-100 text-red-700",
-  };
-  return (
-    <span
-      className={`px-3 py-1.5 rounded-full text-xs font-medium ${
-        statusMap[status] || "bg-gray-100 text-gray-600"
-      }`}
-    >
-      {status}
-    </span>
-  );
-}
+          <div role="group" aria-label="Filter status" className="mb-5 flex flex-wrap gap-2">
+            {[ALL, ...ORDER_STATUSES].map((status) => (
+              <button
+                key={status}
+                type="button"
+                className="chip"
+                aria-pressed={filter === status}
+                onClick={() => setFilter(status)}
+              >
+                {status} ({status === ALL ? orders.length : count(status)})
+              </button>
+            ))}
+          </div>
 
-/* 🔹 Komponen Tombol Aksi */
-function ActionButtons({ id, status, handleStatusChange }) {
-  const confirmAndChange = (newStatus) => {
-    const message = `Yakin ingin ubah status order menjadi "${newStatus}"?`;
-    if (window.confirm(message)) handleStatusChange(id, newStatus);
-  };
-
-  const buttons = [
-    {
-      status: "Menunggu Pembayaran",
-      color: "text-yellow-600",
-      icon: DollarSign,
-    },
-    { status: "Diproses", color: "text-sky-600", icon: Clock },
-    { status: "Selesai", color: "text-green-600", icon: CheckCircle },
-    { status: "Dibatalkan", color: "text-red-600", icon: XCircle },
-  ];
-
-  return (
-    <div className="flex justify-center gap-3 flex-wrap">
-      {buttons
-        .filter((b) => b.status !== status)
-        .map((b, i) => {
-          const Icon = b.icon;
-          return (
-            <button
-              key={i}
-              onClick={() => confirmAndChange(b.status)}
-              className={`${b.color} hover:opacity-80 transition`}
-              title={`Ubah ke ${b.status}`}
-            >
-              <Icon className="w-5 h-5 sm:w-[18px] sm:h-[18px]" />
-            </button>
-          );
-        })}
-    </div>
-  );
-}
-
-/* 🔹 Komponen Kartu Ringkasan */
-function SummaryCard({ label, value, icon: Icon, color }) {
-  return (
-    <motion.div
-      whileHover={{ scale: 1.05 }}
-      transition={{ type: "spring", stiffness: 300 }}
-      className={`bg-gradient-to-r ${color} text-white rounded-2xl p-5 shadow-lg flex justify-between items-center`}
-    >
-      <div>
-        <p className="text-sm opacity-80">{label}</p>
-        <h3 className="text-2xl font-bold mt-1">{value}</h3>
-      </div>
-      <div className="bg-white/20 p-2 rounded-full">
-        <Icon size={24} />
-      </div>
-    </motion.div>
+          {shown.length === 0 ? (
+            <EmptyState title="Tidak ada pesanan di sini" />
+          ) : (
+            <ul className="space-y-4">
+              {shown.map((order) => {
+                const phone = normalizePhone(order.customer_phone);
+                return (
+                  <li key={order.id} className="panel grid gap-4 p-5 lg:grid-cols-[1fr_auto]">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <p className="text-lg font-semibold">{order.customer_name}</p>
+                        <StatusBadge status={order.status} />
+                      </div>
+                      <p className="mt-1">
+                        {order.template_name},{" "}
+                        <span className="font-semibold">{displayPrice(order.price)}</span>
+                      </p>
+                      <p className="break-words text-sm text-gray-600">
+                        {[formatDate(order.created_at), order.payment_method, order.customer_email]
+                          .filter(Boolean)
+                          .join(", ")}
+                      </p>
+                      {order.note && (
+                        <p className="mt-3 whitespace-pre-line break-words rounded-lg bg-gray-50 p-3 text-sm">
+                          <strong>Catatan:</strong> {order.note}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-3 lg:flex-col lg:items-stretch">
+                      <select
+                        aria-label={`Status pesanan ${order.customer_name}`}
+                        value={order.status}
+                        disabled={savingId === order.id}
+                        onChange={(e) => handleStatusChange(order, e.target.value)}
+                        className="kolom w-auto"
+                      >
+                        {ORDER_STATUSES.map((status) => (
+                          <option key={status}>{status}</option>
+                        ))}
+                      </select>
+                      {phone && (
+                        <a
+                          href={whatsappLink(
+                            phone,
+                            `Halo ${order.customer_name}, ini admin Ciptain tentang pesanan ${order.template_name}.`,
+                          )}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="btn btn-garis btn-kecil"
+                        >
+                          <FaWhatsapp size={18} aria-hidden="true" /> Chat
+                        </a>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </>
+      )}
+    </>
   );
 }

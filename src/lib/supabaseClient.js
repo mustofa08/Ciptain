@@ -10,7 +10,7 @@ const supabase = createClient(
       detectSessionInUrl: true,
       flowType: "pkce", // WAJIB untuk hosted domain
     },
-  }
+  },
 );
 
 export { supabase };
