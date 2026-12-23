@@ -1,7 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
-import { Heart, Search } from "lucide-react";
+import { ArrowLeft, Heart, Search } from "lucide-react";
 import TemplateCard from "@/components/toko/TemplateCard";
 import { useFavorites } from "@/components/toko/useFavorites";
 import { EmptyState } from "@/components/ui";
@@ -25,7 +25,7 @@ export default function Katalog({
   const category = params.get("kategori") || ALL;
   const subcategory = params.get("sub") || ALL;
   const canFavorite = !!viewer && !viewer.isAdmin;
-  const onlyFavorites = canFavorite && params.get("favorit") === "1";
+  const onlySaved = canFavorite && params.get("tersimpan") === "1";
 
   const showParams = (next) => {
     const query = next.toString();
@@ -47,87 +47,107 @@ export default function Katalog({
 
   const shown = useMemo(() => {
     const query = search.trim().toLowerCase();
+    // Tersimpan adalah daftar sendiri, jadi tidak ikut disaring jenis acara.
+    if (onlySaved) return templates.filter((t) => favoriteIds.has(t.id));
     return templates.filter(
       (t) =>
-        (!onlyFavorites || favoriteIds.has(t.id)) &&
         (category === ALL || t.category === category) &&
         (subcategory === ALL || t.subcategory === subcategory) &&
         [t.name, t.category, t.subcategory].join(" ").toLowerCase().includes(query),
     );
-  }, [templates, search, category, subcategory, onlyFavorites, favoriteIds]);
+  }, [templates, search, category, subcategory, onlySaved, favoriteIds]);
 
-  const isFiltered = !!search || category !== ALL || subcategory !== ALL || onlyFavorites;
+  const isFiltered = !!search || category !== ALL || subcategory !== ALL;
+  const savedCount = templates.filter((t) => favoriteIds.has(t.id)).length;
 
   return (
     <div className="wadah py-10 md:py-14">
-      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Template undangan</h1>
-      <p className="mt-2 max-w-2xl text-teks-soft md:text-lg">
-        Isi datamu dan lihat pratinjaunya tanpa perlu daftar.
-        {startPrice && ` Harga mulai ${formatRupiah(startPrice)} per undangan, desain apa pun.`}
-      </p>
-
-      <div className="mb-10 mt-7">
-        <div className="flex flex-col gap-4 md:flex-row md:items-center">
-          <div className="relative w-full md:max-w-sm">
-            <Search
-              size={18}
-              aria-hidden="true"
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-teks-soft"
-            />
-            <input
-              type="search"
-              aria-label="Cari template"
-              placeholder="Cari template..."
-              value={search}
-              onChange={(e) => setFilter({ cari: e.target.value })}
-              className="kolom rounded-full pl-11"
-            />
-          </div>
-          <div role="group" aria-label="Kategori" className="flex flex-wrap gap-2">
-            {[ALL, ...categories.map((c) => c.name)].map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="chip"
-                aria-pressed={category === name}
-                onClick={() => setFilter({ kategori: name, sub: null })}
-              >
-                {name}
-              </button>
-            ))}
-            {canFavorite && (
-              <button
-                type="button"
-                className="chip inline-flex items-center gap-2"
-                aria-pressed={onlyFavorites}
-                onClick={() => setFilter({ favorit: onlyFavorites ? null : "1" })}
-              >
-                <Heart size={16} aria-hidden="true" /> Favorit ({favoriteIds.size})
-              </button>
-            )}
-          </div>
-        </div>
-
-        {subcategories.length > 0 && (
-          <div
-            role="group"
-            aria-label="Subkategori"
-            className="mt-4 flex flex-wrap gap-2 border-t pt-4"
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
+          {onlySaved ? "Template tersimpan" : "Template undangan"}
+        </h1>
+        {canFavorite && savedCount > 0 && !onlySaved && (
+          <button
+            type="button"
+            className="btn btn-garis btn-kecil shrink-0"
+            onClick={() => showParams(new URLSearchParams({ tersimpan: "1" }))}
           >
-            {[ALL, ...subcategories].map((name) => (
-              <button
-                key={name}
-                type="button"
-                className="chip"
-                aria-pressed={subcategory === name}
-                onClick={() => setFilter({ sub: name })}
-              >
-                {name}
-              </button>
-            ))}
-          </div>
+            <Heart size={18} className="fill-red-600 text-red-600" aria-hidden="true" />
+            Tersimpan ({savedCount})
+          </button>
         )}
       </div>
+      <p className="mt-2 max-w-2xl text-teks-soft md:text-lg">
+        {onlySaved
+          ? "Template yang kamu tandai dengan hati. Tekan hatinya lagi untuk menghapus dari daftar ini."
+          : "Isi datamu dan lihat pratinjaunya tanpa perlu daftar."}
+        {!onlySaved &&
+          startPrice &&
+          ` Harga mulai ${formatRupiah(startPrice)} per undangan, desain apa pun.`}
+      </p>
+
+      {onlySaved ? (
+        <button
+          type="button"
+          className="btn btn-garis btn-kecil mb-10 mt-6"
+          onClick={() => showParams(new URLSearchParams())}
+        >
+          <ArrowLeft size={18} aria-hidden="true" /> Semua template
+        </button>
+      ) : (
+        <div className="mb-10 mt-7">
+          <div className="flex flex-col gap-4 md:flex-row md:items-center">
+            <div className="relative w-full md:max-w-sm">
+              <Search
+                size={18}
+                aria-hidden="true"
+                className="absolute left-4 top-1/2 -translate-y-1/2 text-teks-soft"
+              />
+              <input
+                type="search"
+                aria-label="Cari template"
+                placeholder="Cari template..."
+                value={search}
+                onChange={(e) => setFilter({ cari: e.target.value })}
+                className="kolom rounded-full pl-11"
+              />
+            </div>
+            <div role="group" aria-label="Jenis acara" className="flex flex-wrap gap-2">
+              {[ALL, ...categories.map((c) => c.name)].map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="chip"
+                  aria-pressed={category === name}
+                  onClick={() => setFilter({ kategori: name, sub: null })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {subcategories.length > 0 && (
+            <div
+              role="group"
+              aria-label="Subkategori"
+              className="mt-4 flex flex-wrap gap-2 border-t pt-4"
+            >
+              {[ALL, ...subcategories].map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="chip"
+                  aria-pressed={subcategory === name}
+                  onClick={() => setFilter({ sub: name })}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {shown.length > 0 ? (
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4">
@@ -140,6 +160,11 @@ export default function Katalog({
             />
           ))}
         </div>
+      ) : onlySaved ? (
+        <EmptyState
+          title="Belum ada yang tersimpan"
+          text="Tekan tanda hati di template yang kamu suka."
+        />
       ) : isFiltered ? (
         <EmptyState
           title="Tidak ada template yang cocok"

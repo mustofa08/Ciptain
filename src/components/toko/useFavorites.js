@@ -17,7 +17,7 @@ export function useFavorites(viewer, initialIds) {
       return;
     }
     if (viewer.isAdmin) {
-      toast("Favorit hanya untuk akun pembeli.", "gagal");
+      toast("Simpan template hanya untuk akun pembeli.", "gagal");
       return;
     }
     const wanted = !ids.has(id);

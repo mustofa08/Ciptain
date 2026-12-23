@@ -23,7 +23,7 @@ export default function TemplateCard({ template, isFavorite, onFavorite }) {
           type="button"
           onClick={() => onFavorite(template)}
           aria-pressed={isFavorite}
-          aria-label={`Favoritkan ${template.name}`}
+          aria-label={`Simpan ${template.name}`}
           className="absolute right-2.5 top-2.5 flex h-11 w-11 items-center justify-center rounded-full bg-white text-teks-soft shadow"
         >
           <Heart size={20} className={isFavorite ? "fill-red-600 text-red-600" : ""} />

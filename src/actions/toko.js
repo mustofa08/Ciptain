@@ -10,7 +10,7 @@ import { text } from "@/lib/validasi";
 export async function setFavorite(templateId, wanted) {
   return run(async () => {
     const viewer = await assertUser();
-    if (viewer.isAdmin) throw new UserError("Favorit hanya untuk akun pembeli.");
+    if (viewer.isAdmin) throw new UserError("Simpan template hanya untuk akun pembeli.");
     const id = text(templateId, "Template");
     if (wanted) {
       if (!(await getActiveTemplate(id))) throw new UserError("Template ini sudah tidak dijual.");

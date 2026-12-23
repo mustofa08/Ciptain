@@ -17,7 +17,7 @@ export default function TombolFavorit({ viewer, templateId, initial }) {
         className={isFavorite ? "fill-red-500 text-red-500" : ""}
         aria-hidden="true"
       />
-      {isFavorite ? "Tersimpan di favorit" : "Simpan ke favorit"}
+      {isFavorite ? "Tersimpan" : "Simpan template"}
     </button>
   );
 }
