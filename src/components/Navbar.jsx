@@ -32,28 +32,25 @@ export default function Navbar({ signedIn, isAdmin }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur-md">
-        <div className="wadah flex min-h-[60px] items-center justify-between gap-6">
+      <header className="sticky top-0 z-30 border-b bg-white/95 backdrop-blur">
+        <div className="wadah flex min-h-[68px] items-center justify-between gap-6">
           <Link href="/" aria-label="Ciptain, ke beranda">
             <Logo />
           </Link>
-          <nav aria-label="Utama" className="hidden items-center gap-7 md:flex">
+          <nav aria-label="Utama" className="hidden items-center gap-8 md:flex">
             {items.slice(0, 2).map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={(isActive) =>
-                  `py-3 font-semibold hover:text-utama ${isActive ? "text-utama" : "text-gray-700"}`
+                  `py-3 font-semibold hover:text-utama ${isActive ? "text-utama" : "text-teks"}`
                 }
               >
                 {item.label}
               </NavLink>
             ))}
-            <Link
-              href={account.to}
-              className="btn btn-kecil border-utama text-utama hover:bg-utama-muda"
-            >
+            <Link href={account.to} className="btn btn-garis btn-kecil px-5">
               {account.label}
             </Link>
           </nav>
@@ -68,7 +65,7 @@ export function BottomNav({ items }) {
   return (
     <nav
       aria-label="Menu bawah"
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-white shadow-lg pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t bg-white pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <div className="flex">
         {items.map(({ to, label, end, icon: Icon }) => (
@@ -83,7 +80,7 @@ export function BottomNav({ items }) {
             }
           >
             <Icon size={22} aria-hidden="true" />
-            {label}
+            <span className="max-w-full truncate px-0.5">{label}</span>
           </NavLink>
         ))}
       </div>

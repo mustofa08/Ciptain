@@ -3,10 +3,18 @@ module.exports = {
   content: ["./src/**/*.{js,jsx}"],
   theme: {
     extend: {
+      fontFamily: { sans: ["var(--f-figtree)", "system-ui", "sans-serif"] },
+      borderColor: { DEFAULT: "#dbe6ee" },
+      divideColor: { DEFAULT: "#dbe6ee" },
       colors: {
-        teks: { DEFAULT: "#1f2937", soft: "#4b5563", garis: "#e5e7eb" },
-        utama: { DEFAULT: "#2563eb", gelap: "#1d4ed8", muda: "#eff6ff" },
-        lembut: "#dbeafe",
+        // Tinta: warna mata maskot. Dipakai untuk teks dan bidang gelap.
+        teks: { DEFAULT: "#0b2a45", soft: "#48617a", garis: "#dbe6ee" },
+        // Biru tua untuk link dan tanda pilihan, karena biru logo terlalu muda untuk teks.
+        utama: { DEFAULT: "#0a65ab", gelap: "#084f87", muda: "#e8f5ff" },
+        // Biru logo dan bayangan di bawah badan maskot.
+        slime: { DEFAULT: "#42befd", gelap: "#2ba5ea", terang: "#6fcfff" },
+        lembut: "#cfeaff",
+        latar: "#f5f9fc",
       },
     },
   },

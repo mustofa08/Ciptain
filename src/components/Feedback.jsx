@@ -64,7 +64,7 @@ export function FeedbackProvider({ children }) {
       >
         {message && (
           <p
-            className={`flex max-w-md items-start gap-2 rounded-xl px-4 py-3 font-semibold text-white shadow-lg ${
+            className={`flex max-w-md items-start gap-2 tetes rounded-2xl px-4 py-3 font-semibold text-white shadow-lg ${
               message.type === "gagal" ? "bg-red-700" : "bg-teks"
             }`}
           >
@@ -79,7 +79,7 @@ export function FeedbackProvider({ children }) {
           ref={dialogRef}
           onCancel={() => answer(false)}
           aria-labelledby="judul-konfirmasi"
-          className="w-[min(92vw,26rem)] rounded-2xl p-6 text-teks backdrop:bg-teks/60"
+          className="w-[min(92vw,26rem)] tetes rounded-[24px] p-6 text-teks backdrop:bg-teks/60"
         >
           <h2 id="judul-konfirmasi" className="text-xl">
             {question.title}
