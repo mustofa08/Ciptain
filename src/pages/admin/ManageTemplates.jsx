@@ -24,6 +24,7 @@ export default function ManageTemplates() {
     subcategory: "",
     price: "",
     image: "",
+    is_active: true,
   });
 
   const [newCat, setNewCat] = useState("");
@@ -72,8 +73,7 @@ export default function ManageTemplates() {
     try {
       // auto delete image lama saat edit
       if (editing && oldImageRef.current) {
-        const oldPath = oldImageRef.current.split("/").pop();
-        await supabase.storage.from("templates").remove([oldPath]);
+        await supabase.storage.from("templates").remove([oldImageRef.current]);
       }
 
       const filePath = `${Date.now()}-${file.name}`;
@@ -86,8 +86,12 @@ export default function ManageTemplates() {
         .from("templates")
         .getPublicUrl(filePath);
 
-      setFormData((p) => ({ ...p, image: data.publicUrl }));
-      oldImageRef.current = data.publicUrl;
+      setFormData((p) => ({
+        ...p,
+        image: filePath,
+      }));
+
+      oldImageRef.current = filePath;
     } catch {
       alert("Gagal upload gambar");
     } finally {
@@ -106,18 +110,42 @@ export default function ManageTemplates() {
   };
 
   /* ================= SAVE ================= */
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!formData.id || !formData.name || !formData.category || !formData.price)
-      return alert("Lengkapi data wajib");
+    const cleanPrice = Number(formData.price.toString().replace(/[^\d]/g, ""));
+
+    if (!formData.name || !formData.category || !formData.price) {
+      return alert("Lengkapi semua data wajib");
+    }
+
+    const payload = {
+      ...formData,
+      price: cleanPrice,
+    };
+
+    if (!editing) {
+      payload.id = crypto.randomUUID();
+    }
+
+    if (Number.isNaN(cleanPrice) || cleanPrice <= 0) {
+      return alert("Harga tidak valid");
+    }
 
     setLoading(true);
 
     if (editing) {
-      await supabase.from("templates").update(formData).eq("id", editing.id);
+      const { error } = await supabase
+        .from("templates")
+        .update(payload)
+        .eq("id", editing.id);
+
+      if (error) return alert(error.message);
     } else {
-      await supabase.from("templates").insert([formData]);
+      const { error } = await supabase.from("templates").insert([payload]);
+
+      if (error) return alert(error.message);
     }
 
     fetchTemplates();
@@ -136,6 +164,7 @@ export default function ManageTemplates() {
       subcategory: "",
       price: "",
       image: "",
+      is_active: true,
     });
   };
 
@@ -143,7 +172,10 @@ export default function ManageTemplates() {
   const handleEdit = (t) => {
     setEditing(t);
     oldImageRef.current = t.image || null;
-    setFormData(t);
+    setFormData({
+      ...t,
+    });
+
     setShowForm(true);
     setShowCatForm(false);
   };
@@ -180,6 +212,11 @@ export default function ManageTemplates() {
 
   const formatRupiah = (v) =>
     "Rp " + new Intl.NumberFormat("id-ID").format(v.replace(/\D/g, ""));
+
+  const getImageUrl = (path) => {
+    if (!path) return "";
+    return supabase.storage.from("templates").getPublicUrl(path).data.publicUrl;
+  };
 
   /* ================= UI ================= */
   return (
@@ -328,22 +365,12 @@ export default function ManageTemplates() {
 
             <form onSubmit={handleSubmit} className="grid md:grid-cols-2 gap-4">
               <Input
-                label="ID Template *"
-                value={formData.id}
-                disabled={!!editing}
-                onChange={(e) =>
-                  setFormData({ ...formData, id: e.target.value })
-                }
-              />
-
-              <Input
                 label="Nama Template *"
                 value={formData.name}
                 onChange={(e) =>
                   setFormData({ ...formData, name: e.target.value })
                 }
               />
-
               <Input
                 label="Harga *"
                 value={formData.price}
@@ -354,7 +381,6 @@ export default function ManageTemplates() {
                   })
                 }
               />
-
               <Select
                 label="Kategori *"
                 value={formData.category}
@@ -363,7 +389,6 @@ export default function ManageTemplates() {
                   setFormData({ ...formData, category: e.target.value })
                 }
               />
-
               <Select
                 label="Subkategori"
                 value={formData.subcategory}
@@ -378,7 +403,14 @@ export default function ManageTemplates() {
                   setFormData({ ...formData, subcategory: e.target.value })
                 }
               />
-
+              <input
+                type="checkbox"
+                checked={formData.is_active}
+                onChange={(e) =>
+                  setFormData({ ...formData, is_active: e.target.checked })
+                }
+              />{" "}
+              Aktifkan template
               <div className="md:col-span-2">
                 <label className="text-sm text-gray-600">
                   Gambar Preview *
@@ -386,7 +418,7 @@ export default function ManageTemplates() {
                 <div className="flex items-center gap-4 mt-1">
                   {formData.image && (
                     <img
-                      src={formData.image}
+                      src={getImageUrl(formData.image)}
                       alt="preview"
                       className="w-20 h-20 rounded-lg object-cover border"
                     />
@@ -418,7 +450,6 @@ export default function ManageTemplates() {
                   )}
                 </div>
               </div>
-
               <div className="md:col-span-2 flex justify-end gap-3 mt-4">
                 <button
                   type="button"
@@ -465,7 +496,7 @@ export default function ManageTemplates() {
                 <div className="h-48 bg-gray-100">
                   {t.image && (
                     <img
-                      src={t.image}
+                      src={getImageUrl(t.image)}
                       alt={t.name}
                       className="w-full h-full object-cover"
                     />
@@ -477,7 +508,9 @@ export default function ManageTemplates() {
                   <p className="text-sm text-gray-500">
                     {t.category} • {t.subcategory || "-"}
                   </p>
-                  <p className="text-blue-600 mt-1">{t.price}</p>
+                  <p className="text-blue-600 mt-1">
+                    Rp {new Intl.NumberFormat("id-ID").format(t.price)}
+                  </p>
 
                   <div className="flex justify-between mt-3">
                     <button

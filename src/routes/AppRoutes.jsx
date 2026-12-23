@@ -9,6 +9,7 @@ import Home from "../pages/Home";
 import Shop from "../pages/Shop";
 import Login from "../pages/auth/Login";
 import Signup from "../pages/auth/Signup";
+import TemplatePreview from "../pages/TemplatePriview";
 
 import UserDashboard from "../pages/user/UserDashboard";
 import Order from "../pages/user/Order";
@@ -49,6 +50,8 @@ export default function AppRoutes() {
             </ProtectedRoute>
           }
         />
+
+        <Route path="/template/:id" element={<TemplatePreview />} />
       </Route>
 
       {/* 👤 USER */}

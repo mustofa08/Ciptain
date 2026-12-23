@@ -17,7 +17,6 @@ export default function Shop() {
   const { user, profile } = useAuth();
 
   /* ================= PERMISSION ================= */
-  const isLoggedIn = !!user;
   const isUser = profile?.role === "user";
   const canFavorite = isUser;
   const canOrder = isUser;
@@ -72,6 +71,7 @@ export default function Shop() {
         const { data, error } = await supabase
           .from("templates")
           .select("*")
+          .eq("is_active", true)
           .order("created_at", { ascending: false });
 
         if (error) throw error;
@@ -417,7 +417,9 @@ export default function Shop() {
                         <p className="font-medium text-sm text-gray-800">
                           {t.name}
                         </p>
-                        <p className="text-xs text-gray-500">{t.price}</p>
+                        <p className="text-xs text-gray-500">
+                          Rp {new Intl.NumberFormat("id-ID").format(t.price)}
+                        </p>
                       </div>
                       <button
                         onClick={() => toggleFavorite(t)}
@@ -472,7 +474,10 @@ function TemplateCard({ template, canOrder, isFav, onFavorite }) {
 
         <motion.div
           whileTap={{ scale: 1.1 }}
-          onClick={() => onFavorite(template)}
+          onClick={() => {
+            if (!canOrder) return;
+            onFavorite(template);
+          }}
           className={`absolute z-10 top-3 right-3 p-2 rounded-full shadow-md cursor-pointer backdrop-blur-sm transition-all ${
             isFav ? "bg-red-100/90" : "bg-white/70 hover:bg-white/90"
           }`}
@@ -517,7 +522,7 @@ function TemplateCard({ template, canOrder, isFav, onFavorite }) {
           {template.category} • {template.subcategory || "-"}
         </p>
         <p className="text-blue-600 font-semibold mt-1 text-sm">
-          {template.price}
+          Rp {new Intl.NumberFormat("id-ID").format(template.price)}
         </p>
       </div>
     </motion.div>
