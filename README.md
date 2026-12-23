@@ -1,25 +1,46 @@
 # Ciptain
 
-Toko template undangan digital dan portofolio. Dibuat dengan React, Vite, Tailwind CSS, dan Supabase.
+Toko template undangan digital dan portofolio. Dibuat dengan Next.js, Tailwind CSS, dan PostgreSQL (Neon).
 
-## Menjalankan
+## Menjalankan di komputer
 
 ```bash
 npm install
 npm run dev
 ```
 
-Alamat dan kunci Supabase dibaca dari file `.env` (`VITE_SUPABASE_URL` dan `VITE_SUPABASE_ANON_KEY`).
+Buka http://localhost:3000. Tanpa akun apa pun, Ciptain memakai database lokal di folder `.data` dan mengisinya dengan template contoh. Akun admin contoh ada di `.env.local`, di baris `ADMIN_EMAIL` dan `ADMIN_PASSWORD`.
 
-## Pengaturan Supabase
+Kalau ingin mulai dari awal, hentikan Ciptain, hapus folder `.data`, lalu jalankan lagi.
 
-1. Jalankan `supabase/pengaman.sql` di SQL Editor. Isinya menjaga supaya pembeli tidak bisa mengubah harga pesanan atau menjadikan dirinya admin.
-2. Di Authentication > URL Configuration, tambahkan `https://alamat-toko/login` dan `https://alamat-toko/reset-password` ke Redirect URLs. Tanpa ini, link lupa password tidak membuka halaman yang benar.
+## Menghubungkan Neon
+
+1. Buat project di https://console.neon.tech. Pilih region Singapore, karena dekat dan mendukung penyimpanan gambar.
+2. Klik **Connect**, salin connection string, lalu tempel ke `DATABASE_URL` di `.env.local`.
+3. Untuk gambar, buat bucket bernama `ciptain` dan kredensialnya di Neon Object Storage, lalu isi baris `AWS_*`. Tanpa ini, gambar tetap disimpan di komputer.
+4. Jalankan `npm run db:migrate` untuk membuat tabelnya.
+5. Jalankan `npm run dev`, daftar lewat halaman toko, lalu jadikan akun itu admin dengan `npm run admin -- email@kamu.com`.
+
+Jangan pernah menyimpan `.env.local` ke GitHub atau membagikannya.
+
+## Saat online
+
+Isi semua baris di `.env.example` pada pengaturan server, termasuk `BETTER_AUTH_URL` (alamat toko), `BETTER_AUTH_SECRET` yang baru, dan `RESEND_API_KEY` supaya email lupa password dan verifikasi terkirim.
+
+## Perintah lain
+
+| Perintah | Guna |
+|---|---|
+| `npm test` | Uji fungsi harga, nomor HP, dan pengaman isian |
+| `npm run lint` | Periksa kode |
+| `npm run build` | Buat versi untuk server |
+| `npm run db:generate` | Buat file migrasi setelah mengubah `src/db/schema.js` |
 
 ## Susunan kode
 
-- `src/pages`: halaman toko, akun pembeli, dan admin
-- `src/components`: bagian tampilan yang dipakai bersama
-- `src/hooks`: data login, template, dan favorit
-- `src/lib`: format harga dan nomor HP, gambar, dan akses database
-- `tailwind.config.cjs` dan `src/index.css`: warna, tombol, dan kolom isian
+- `src/app`: halaman toko, akun pembeli, dan admin
+- `src/components`: tampilan
+- `src/actions`: perubahan data. Izin dan isian selalu diperiksa di sini
+- `src/lib`: login, gambar, format, dan pembacaan data
+- `src/db` dan `drizzle`: susunan tabel dan migrasinya
+- `tailwind.config.cjs` dan `src/app/globals.css`: warna, tombol, dan kolom isian

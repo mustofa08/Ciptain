@@ -1,24 +1,33 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
+# Dependensi dan hasil build
 node_modules
+.next
+out
+next-env.d.ts
 dist
 dist-ssr
-*.local
 
-# Editor directories and files
+# Rahasia dan data lokal
+.env
+.env.*
+!.env.example
+*.local
+.data
+
+# Log
+logs
+*.log
+
+# Editor dan sistem
 .vscode/*
 !.vscode/extensions.json
 .idea
+.vercel
 .DS_Store
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+
+# Dibuat otomatis oleh Next.js
+AGENTS.md

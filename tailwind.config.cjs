@@ -1,6 +1,6 @@
 /** Warna toko diatur di sini, jadi mengganti gaya cukup dari satu tempat. */
 module.exports = {
-  content: ["./index.html", "./src/**/*.{js,jsx,ts,tsx}"],
+  content: ["./src/**/*.{js,jsx}"],
   theme: {
     extend: {
       colors: {

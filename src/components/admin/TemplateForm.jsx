@@ -1,20 +1,23 @@
-import React, { useEffect, useMemo, useState } from "react";
+"use client";
+import { useEffect, useMemo, useState } from "react";
 import { Upload } from "lucide-react";
-import { useFeedback } from "../../hooks/useFeedback";
-import { mutate, run } from "../../lib/db";
-import { formatRupiah, parsePrice } from "../../lib/format";
-import { removeTemplateImage, uploadTemplateImage } from "../../lib/images";
-import { supabase } from "../../lib/supabaseClient";
-import { Field, SubmitButton, TemplateImage } from "../ui";
+import { saveTemplate } from "@/actions/admin";
+import { useFeedback } from "@/components/Feedback";
+import { Field, SubmitButton, TemplateImage } from "@/components/ui";
+import { formatRupiah, parsePrice } from "@/lib/format";
+import { callAction } from "@/lib/panggil";
 
-export default function TemplateForm({ template, categories, subcategories, onSaved, onClose }) {
+const MAX_BYTES = 4 * 1024 * 1024;
+
+export default function TemplateForm({ template, categories, onClose }) {
   const { toast } = useFeedback();
   const [form, setForm] = useState({
-    id: template?.id ?? "",
     name: template?.name ?? "",
-    category: template?.category ?? "",
-    subcategory: template?.subcategory ?? "",
+    description: template?.description ?? "",
+    categoryId: template?.categoryId ?? "",
+    subcategoryId: template?.subcategoryId ?? "",
     price: template?.price ? formatRupiah(template.price) : "",
+    isActive: template?.isActive ?? true,
   });
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -23,95 +26,66 @@ export default function TemplateForm({ template, categories, subcategories, onSa
   useEffect(() => () => previewUrl && URL.revokeObjectURL(previewUrl), [previewUrl]);
 
   const change = (e) => setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
-  const categoryId = categories.find((c) => c.name === form.category)?.id;
-  const subOptions = subcategories.filter((s) => s.category_id === categoryId);
+  const subOptions = categories.find((c) => c.id === form.categoryId)?.subcategories ?? [];
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!parsePrice(form.price)) return toast("Isi harga template.", "gagal");
     if (!file && !template?.image) return toast("Pilih gambar template.", "gagal");
 
-    setBusy(true);
-    let uploaded = null;
-    try {
-      if (file) uploaded = await uploadTemplateImage(file);
-      const row = {
-        name: form.name.trim(),
-        category: form.category,
-        subcategory: form.subcategory,
-        price: formatRupiah(form.price),
-        image: uploaded || template.image,
-      };
-      if (template) {
-        await mutate(supabase.from("templates").update(row).eq("id", template.id));
-        // Gambar lama baru dihapus setelah gambar pengganti benar-benar tersimpan.
-        if (uploaded) await removeTemplateImage(template.image);
-      } else {
-        await run(supabase.from("templates").insert([{ id: form.id.trim(), ...row }]));
-      }
-      toast(template ? "Template diperbarui." : "Template ditambahkan.");
-      onSaved();
-    } catch (err) {
-      console.error("Gagal menyimpan template:", err);
-      if (uploaded) await removeTemplateImage(uploaded);
-      toast(
-        err.code === "23505"
-          ? "ID template sudah dipakai. Gunakan ID lain."
-          : "Template gagal disimpan. Isianmu masih ada, coba lagi.",
-        "gagal",
-      );
-    } finally {
-      setBusy(false);
+    const data = new FormData();
+    for (const key of ["name", "description", "categoryId", "subcategoryId", "price"]) {
+      data.set(key, form[key]);
     }
+    if (form.isActive) data.set("isActive", "on");
+    if (file) data.set("file", file);
+
+    setBusy(true);
+    const { error } = await callAction(saveTemplate, template?.id ?? null, data);
+    setBusy(false);
+    if (error) return toast(error, "gagal");
+    toast(template ? "Template diperbarui." : "Template ditambahkan.");
+    onClose();
   };
 
   return (
     <section className="panel mb-8 p-5 md:p-7">
       <h2 className="mb-5 text-lg">{template ? `Ubah ${template.name}` : "Template baru"}</h2>
       <form onSubmit={handleSubmit} className="grid gap-5 md:grid-cols-2">
-        <Field
-          label="ID template"
-          hint={template ? "ID tidak bisa diubah" : "Dipakai di alamat halaman"}
-        >
-          <input
-            name="id"
-            value={form.id}
-            onChange={change}
-            disabled={!!template}
-            className="kolom"
-            required
-          />
-        </Field>
         <Field label="Nama template">
           <input name="name" value={form.name} onChange={change} className="kolom" required />
         </Field>
         <Field label="Kategori">
           <select
-            name="category"
-            value={form.category}
+            name="categoryId"
+            value={form.categoryId}
             onChange={(e) =>
-              setForm((prev) => ({ ...prev, category: e.target.value, subcategory: "" }))
+              setForm((prev) => ({ ...prev, categoryId: e.target.value, subcategoryId: "" }))
             }
             className="kolom"
             required
           >
             <option value="">Pilih kategori</option>
             {categories.map((c) => (
-              <option key={c.id}>{c.name}</option>
+              <option key={c.id} value={c.id}>
+                {c.name}
+              </option>
             ))}
           </select>
         </Field>
         <Field label="Subkategori (boleh kosong)">
           <select
-            name="subcategory"
-            value={form.subcategory}
+            name="subcategoryId"
+            value={form.subcategoryId}
             onChange={change}
             className="kolom"
             disabled={!subOptions.length}
           >
             <option value="">Tanpa subkategori</option>
             {subOptions.map((s) => (
-              <option key={s.name}>{s.name}</option>
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
             ))}
           </select>
         </Field>
@@ -140,12 +114,39 @@ export default function TemplateForm({ template, categories, subcategories, onSa
             {previewUrl || template?.image ? "Ganti gambar" : "Pilih gambar"}
             <input
               type="file"
-              accept="image/*"
-              onChange={(e) => setFile(e.target.files[0] || null)}
+              accept="image/png,image/jpeg,image/webp,image/gif"
+              onChange={(e) => {
+                const picked = e.target.files[0];
+                if (!picked) return;
+                if (picked.size > MAX_BYTES) {
+                  e.target.value = "";
+                  toast("Ukuran gambar maksimal 4 MB.", "gagal");
+                } else setFile(picked);
+              }}
               className="sr-only"
             />
           </label>
         </div>
+        <div className="md:col-span-2">
+          <Field label="Deskripsi (boleh kosong)">
+            <textarea
+              name="description"
+              rows="3"
+              value={form.description}
+              onChange={change}
+              className="kolom"
+            />
+          </Field>
+        </div>
+        <label className="flex min-h-[44px] items-center gap-3 md:col-span-2">
+          <input
+            type="checkbox"
+            checked={form.isActive}
+            onChange={(e) => setForm((prev) => ({ ...prev, isActive: e.target.checked }))}
+            className="h-5 w-5"
+          />
+          Tampilkan di toko
+        </label>
         <div className="flex justify-end gap-3 md:col-span-2">
           <button type="button" onClick={onClose} className="btn btn-garis" disabled={busy}>
             Batal

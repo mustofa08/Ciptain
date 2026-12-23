@@ -1,4 +1,4 @@
-import { displayPrice } from "./format";
+import { displayPrice } from "./format.js";
 
 export const ADMIN_WA = "6281515434168";
 
@@ -23,12 +23,12 @@ export function orderMessage(order) {
     "Halo Admin, saya ingin konfirmasi pesanan di *Ciptain*.",
     "",
     "*Detail pesanan*",
-    `Nama: ${order.customer_name}`,
-    `Email: ${order.customer_email}`,
-    `WhatsApp: ${order.customer_phone}`,
-    `Template: ${order.template_name}`,
+    `Nama: ${order.customerName}`,
+    `Email: ${order.customerEmail}`,
+    `WhatsApp: ${order.customerPhone}`,
+    `Template: ${order.templateName}`,
     `Harga: ${displayPrice(order.price)}`,
-    `Pembayaran: ${order.payment_method}`,
+    `Pembayaran: ${order.paymentMethod}`,
     "",
     `Catatan: ${order.note || "-"}`,
   ].join("\n");

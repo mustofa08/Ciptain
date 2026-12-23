@@ -1,100 +1,51 @@
-import React, { useState } from "react";
+"use client";
+import { useState } from "react";
 import { Trash2, X } from "lucide-react";
-import { useFeedback } from "../../hooks/useFeedback";
-import { mutate, run } from "../../lib/db";
-import { supabase } from "../../lib/supabaseClient";
+import { addCategory, addSubcategory, deleteCategory, deleteSubcategory } from "@/actions/admin";
+import { useFeedback } from "@/components/Feedback";
+import { callAction } from "@/lib/panggil";
 
-export default function CategoryManager({
-  categories,
-  subcategories,
-  templates,
-  onChanged,
-  onClose,
-}) {
+export default function CategoryManager({ categories, onClose }) {
   const { toast, confirm } = useFeedback();
   const [newCategory, setNewCategory] = useState("");
-  const [newSub, setNewSub] = useState({ name: "", category_id: "" });
+  const [newSub, setNewSub] = useState({ name: "", categoryId: "" });
 
-  const save = async (task, done) => {
-    try {
-      await task();
-      toast(done);
-    } catch (err) {
-      console.error(err);
-      toast("Perubahan kategori gagal disimpan.", "gagal");
-    } finally {
-      onChanged();
-    }
+  const save = async (done, action, ...args) => {
+    const { error } = await callAction(action, ...args);
+    toast(error || done, error ? "gagal" : "sukses");
+    return !error;
   };
 
-  const addCategory = (e) => {
+  const submitCategory = async (e) => {
     e.preventDefault();
-    const name = newCategory.trim();
-    if (!name) return;
-    if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-      toast("Kategori itu sudah ada.", "gagal");
-      return;
-    }
-    save(async () => {
-      await run(supabase.from("categories").insert([{ name }]));
-      setNewCategory("");
-    }, "Kategori ditambahkan.");
+    if (await save("Kategori ditambahkan.", addCategory, newCategory)) setNewCategory("");
   };
 
-  const addSubcategory = (e) => {
+  const submitSubcategory = async (e) => {
     e.preventDefault();
-    const name = newSub.name.trim();
-    if (!name) return;
-    save(async () => {
-      await run(supabase.from("subcategories").insert([{ name, category_id: newSub.category_id }]));
-      setNewSub({ name: "", category_id: newSub.category_id });
-    }, "Subkategori ditambahkan.");
+    const { categoryId, name } = newSub;
+    if (await save("Subkategori ditambahkan.", addSubcategory, categoryId, name)) {
+      setNewSub({ name: "", categoryId });
+    }
   };
 
   const removeCategory = async (category) => {
-    const used = templates.filter((t) => t.category === category.name).length;
-    if (used > 0) {
-      toast(`Masih dipakai ${used} template. Pindahkan dulu templatenya.`, "gagal");
-      return;
-    }
     const agreed = await confirm({
       title: `Hapus kategori ${category.name}?`,
       text: "Subkategori di dalamnya ikut terhapus.",
       action: "Hapus",
       danger: true,
     });
-    if (!agreed) return;
-    save(async () => {
-      await run(supabase.from("subcategories").delete().eq("category_id", category.id));
-      await mutate(supabase.from("categories").delete().eq("id", category.id));
-    }, "Kategori dihapus.");
+    if (agreed) save("Kategori dihapus.", deleteCategory, category.id);
   };
 
-  const removeSubcategory = async (category, sub) => {
-    const used = templates.filter(
-      (t) => t.category === category.name && t.subcategory === sub.name,
-    ).length;
-    if (used > 0) {
-      toast(`Masih dipakai ${used} template. Pindahkan dulu templatenya.`, "gagal");
-      return;
-    }
+  const removeSubcategory = async (sub) => {
     const agreed = await confirm({
       title: `Hapus subkategori ${sub.name}?`,
       action: "Hapus",
       danger: true,
     });
-    if (!agreed) return;
-    save(
-      () =>
-        mutate(
-          supabase
-            .from("subcategories")
-            .delete()
-            .eq("category_id", category.id)
-            .eq("name", sub.name),
-        ),
-      "Subkategori dihapus.",
-    );
+    if (agreed) save("Subkategori dihapus.", deleteSubcategory, sub.id);
   };
 
   return (
@@ -107,7 +58,7 @@ export default function CategoryManager({
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <form onSubmit={addCategory} className="flex gap-3">
+        <form onSubmit={submitCategory} className="flex gap-3">
           <input
             aria-label="Nama kategori baru"
             placeholder="Kategori baru"
@@ -121,11 +72,11 @@ export default function CategoryManager({
           </button>
         </form>
 
-        <form onSubmit={addSubcategory} className="flex flex-col gap-3 sm:flex-row">
+        <form onSubmit={submitSubcategory} className="flex flex-col gap-3 sm:flex-row">
           <select
             aria-label="Kategori untuk subkategori"
-            value={newSub.category_id}
-            onChange={(e) => setNewSub((p) => ({ ...p, category_id: e.target.value }))}
+            value={newSub.categoryId}
+            onChange={(e) => setNewSub((p) => ({ ...p, categoryId: e.target.value }))}
             className="kolom min-w-0"
             required
           >
@@ -156,24 +107,22 @@ export default function CategoryManager({
             <div>
               <p className="py-2 font-semibold">{c.name}</p>
               <ul className="flex flex-wrap gap-2">
-                {subcategories
-                  .filter((s) => s.category_id === c.id)
-                  .map((s) => (
-                    <li
-                      key={s.name}
-                      className="inline-flex items-center rounded-full bg-blue-50 pl-4 text-sm"
+                {c.subcategories.map((s) => (
+                  <li
+                    key={s.id}
+                    className="inline-flex items-center rounded-full bg-blue-50 pl-4 text-sm"
+                  >
+                    {s.name}
+                    <button
+                      type="button"
+                      onClick={() => removeSubcategory(s)}
+                      aria-label={`Hapus subkategori ${s.name}`}
+                      className="flex h-11 w-11 items-center justify-center text-gray-500 hover:text-red-600"
                     >
-                      {s.name}
-                      <button
-                        type="button"
-                        onClick={() => removeSubcategory(c, s)}
-                        aria-label={`Hapus subkategori ${s.name}`}
-                        className="flex h-11 w-11 items-center justify-center text-gray-500 hover:text-red-600"
-                      >
-                        <X size={16} />
-                      </button>
-                    </li>
-                  ))}
+                      <X size={16} />
+                    </button>
+                  </li>
+                ))}
               </ul>
             </div>
             <button

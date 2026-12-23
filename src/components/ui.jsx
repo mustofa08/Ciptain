@@ -1,7 +1,10 @@
-import React, { useState } from "react";
+"use client";
+import { useState } from "react";
 import { ImageOff, Loader2 } from "lucide-react";
-import { getImageUrl } from "../lib/images";
-import { ORDER_STATUS } from "../lib/orders";
+import { ORDER_STATUS } from "@/lib/orders";
+
+/** Kunci gambar ("templates/a.png") menjadi alamat. Pratinjau blob: dibiarkan. */
+export const imageUrl = (src) => (!src || src.startsWith("blob:") ? src : `/files/${src}`);
 
 export function Logo({ suffix = "Studio", className = "text-utama" }) {
   return (
@@ -60,7 +63,7 @@ export function Field({ label, hint, children }) {
 }
 
 export function TemplateImage({ src, alt, className = "" }) {
-  const url = getImageUrl(src);
+  const url = imageUrl(src);
   const [failedUrl, setFailedUrl] = useState(null);
 
   if (!url || failedUrl === url) {
@@ -76,6 +79,10 @@ export function TemplateImage({ src, alt, className = "" }) {
   }
   return (
     <img
+      // Gambar bisa gagal sebelum React aktif, saat onError belum terpasang.
+      ref={(img) => {
+        if (img?.complete && img.naturalWidth === 0) setFailedUrl(url);
+      }}
       src={url}
       alt={alt}
       loading="lazy"
