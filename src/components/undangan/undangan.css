@@ -192,6 +192,7 @@
   border: 1px solid var(--aksen);
   border-radius: 0.8em;
   line-height: 1.2;
+  text-align: center;
   cursor: pointer;
 }
 .u-pilihan label:has(:checked) {
