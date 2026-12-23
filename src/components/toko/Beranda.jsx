@@ -1,359 +1,271 @@
-"use client";
-import { Fragment, useEffect, useState } from "react";
-import { motion, MotionConfig } from "framer-motion";
 import Link from "next/link";
+import { ArrowRight, MapPin, Wallet } from "lucide-react";
+import { FaWhatsapp } from "react-icons/fa";
+import KartuPaket from "@/components/pembeli/KartuPaket";
+import { Maskot } from "@/components/ui";
 import SampulTemplate from "@/components/undangan/SampulTemplate";
+import { formatRupiah } from "@/lib/format";
 import { ADMIN_WA, whatsappLink } from "@/lib/orders";
+import { guestMessage } from "@/lib/undangan";
 
-import {
-  ShoppingBag,
-  Palette,
-  Sparkles,
-  Share2,
-  ShieldCheck,
-  Clock,
-  Wand2,
-  Globe,
-  ClipboardList,
-  Smartphone,
-  Heart,
-  ArrowUp,
-  ArrowDown,
-} from "lucide-react";
+const STEPS = [
+  ["Pilih template", "Buka contohnya dan pilih desain yang paling cocok."],
+  [
+    "Isi data acara",
+    "Tulis nama, tanggal, dan tempat. Hasilnya langsung terlihat, belum perlu daftar.",
+  ],
+  [
+    "Bayar lewat WhatsApp",
+    "Pilih paket, bayar dengan QRIS atau transfer, lalu admin memeriksanya.",
+  ],
+  ["Kirim ke tamu", "Undanganmu aktif. Kirim ke tiap tamu dengan nama mereka."],
+];
 
-import { SiTiktok } from "react-icons/si";
-import { FaInstagram, FaWhatsapp } from "react-icons/fa";
+const SAMPLE_GUESTS = [
+  ["Budi Santoso", "Hadir, 2 orang", true],
+  ["Ibu Ratna dan keluarga", "Hadir, 4 orang", true],
+  ["Dimas", "Belum menjawab", false],
+];
 
-export default function Beranda({ viewerName, latest }) {
-  const [showScrollTop, setShowScrollTop] = useState(false);
+const QUESTIONS = [
+  [
+    "Apakah isinya bisa diubah setelah undangan aktif?",
+    "Bisa. Nama, jam, tempat, foto, desain, dan warna bisa kamu ubah kapan saja selama masa aktif. Link yang sudah dikirim tetap sama.",
+  ],
+  [
+    "Apakah tamu perlu memasang aplikasi?",
+    "Tidak. Tamu cukup menekan link dari WhatsApp, lalu undangannya terbuka di browser HP mereka.",
+  ],
+  [
+    "Bagaimana cara membayarnya?",
+    "Setelah memilih paket, kamu mengirim pesanan ke WhatsApp admin. Admin membalas dengan QRIS atau nomor rekening, lalu mengaktifkan undanganmu setelah pembayarannya masuk.",
+  ],
+  [
+    "Apakah amplop digital lewat Ciptain?",
+    "Tidak. Tamu melihat nomor rekening atau e-wallet kalian dan mengirim langsung ke sana.",
+  ],
+];
 
-  // Ulangi sampai cukup panjang supaya barisnya tidak putus di layar lebar.
-  const marquee = latest.length
-    ? Array.from({ length: Math.ceil(6 / latest.length) }, () => latest).flat()
-    : [];
-
-  useEffect(() => {
-    const onScroll = () => setShowScrollTop(window.scrollY > 400);
-    window.addEventListener("scroll", onScroll);
-    return () => window.removeEventListener("scroll", onScroll);
-  }, []);
-
+/** Contoh undangan di dalam HP, berdiri di atas badan slime. */
+function Etalase({ templates }) {
+  const [front, left, right] = templates;
+  if (!front) return <Maskot pose="slime-sapa" className="mx-auto w-72" />;
   return (
-    <MotionConfig reducedMotion="user">
-      <div className="flex flex-col items-center bg-gradient-to-b from-blue-50 via-white to-blue-100 min-h-screen overflow-x-hidden">
-        {/* ================= HERO ================= */}
-        <section className="flex flex-col md:flex-row justify-between items-center w-full max-w-6xl px-5 md:px-8 py-16 sm:py-20 md:py-24 relative">
-          <motion.div
-            className="md:w-1/2 text-center md:text-left flex flex-col items-center md:items-start z-10"
-            initial={{ opacity: 0, y: 40 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8 }}
+    <div className="relative mx-auto w-full max-w-[540px] pt-4" aria-label="Contoh undangan">
+      <div
+        aria-hidden="true"
+        className="slime-badan absolute inset-x-0 bottom-0 h-[62%] rounded-[50%_50%_44%_44%/78%_78%_22%_22%] bg-slime shadow-[inset_0_-16px_0_#2ba5ea]"
+      />
+      <div
+        aria-hidden="true"
+        className="absolute bottom-[41%] left-[9%] h-[4%] w-[13%] -rotate-[38deg] rounded-full bg-white/50"
+      />
+      <div className="relative flex items-end justify-center pb-10 sm:pb-12">
+        {left && (
+          <Link
+            href={`/contoh/${left.id}`}
+            className="hp lompat [--jeda:0.35s] -mr-8 mb-3 w-[31%] sm:-mr-10"
           >
-            <img src="/logo-icon.svg" alt="" className="w-16 sm:w-20 mb-6" />
-
-            <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-gray-800 mb-4">
-              {viewerName
-                ? `Selamat datang, ${viewerName}!`
-                : "Undangan pernikahan digital, isi sendiri"}
-            </h1>
-
-            <p className="text-gray-600 text-base sm:text-lg mb-8 sm:mb-10 max-w-md leading-relaxed">
-              Pilih template, isi data acaramu, dan lihat hasilnya langsung. Setelah aktif, kirim ke
-              tiap tamu lewat WhatsApp dengan nama mereka.
-            </p>
-
-            <div className="flex flex-col sm:flex-row items-center gap-3 sm:gap-6 w-full sm:w-auto">
-              <Link
-                href="/shop"
-                className="w-full sm:w-auto justify-center bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-700 hover:to-cyan-600 text-white px-6 sm:px-8 py-3 rounded-full text-base sm:text-lg font-semibold shadow-lg hover:shadow-xl transition flex items-center gap-2"
-              >
-                <ShoppingBag size={20} />
-                Jelajahi Template
-              </Link>
-
-              <div className="flex items-center gap-1 text-gray-600">
-                <a
-                  href="https://www.instagram.com/ciptain_studio/"
-                  aria-label="Instagram"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-11 w-11 items-center justify-center hover:text-pink-500 transition"
-                >
-                  <FaInstagram size={24} />
-                </a>
-                <a
-                  href="https://www.tiktok.com/@ciptain_studio"
-                  aria-label="TikTok"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-11 w-11 items-center justify-center hover:text-black transition"
-                >
-                  <SiTiktok size={22} />
-                </a>
-                <a
-                  href={whatsappLink(ADMIN_WA)}
-                  aria-label="WhatsApp"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex h-11 w-11 items-center justify-center hover:text-green-600 transition"
-                >
-                  <FaWhatsapp size={24} />
-                </a>
-              </div>
-            </div>
-          </motion.div>
-
-          {/* ================= TEMPLATE TERBARU ================= */}
-          {marquee.length > 0 && (
-            <div className="relative w-full md:w-1/2 mt-12 md:mt-0 overflow-hidden">
-              <div className="absolute left-0 top-0 h-full w-12 bg-gradient-to-r from-blue-50 to-transparent z-10 pointer-events-none" />
-              <div className="absolute right-0 top-0 h-full w-12 bg-gradient-to-l from-blue-50 to-transparent z-10 pointer-events-none" />
-
-              <motion.div
-                className="flex w-max"
-                animate={{ x: ["0%", "-50%"] }}
-                transition={{ duration: marquee.length * 5, ease: "linear", repeat: Infinity }}
-              >
-                {[...marquee, ...marquee].map((template, i) => {
-                  const isCopy = i >= latest.length;
-                  return (
-                    <Link
-                      key={i}
-                      href={`/template/${template.id}`}
-                      aria-hidden={isCopy}
-                      tabIndex={isCopy ? -1 : undefined}
-                      className="my-4 mr-6 w-40 flex-shrink-0 sm:w-48"
-                    >
-                      <SampulTemplate template={template} className="rounded-3xl shadow-xl" />
-                    </Link>
-                  );
-                })}
-              </motion.div>
-            </div>
-          )}
-        </section>
-
-        {/* ================= KEUNGGULAN ================= */}
-        <section className="relative w-full bg-gradient-to-br from-blue-700 via-blue-600 to-cyan-500 text-white py-16 sm:py-20 md:py-24 px-4 sm:px-6 text-center">
-          <motion.h2
-            className="text-2xl sm:text-3xl md:text-4xl font-extrabold mb-10 sm:mb-12 drop-shadow-lg"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.7 }}
+            <SampulTemplate template={left} />
+          </Link>
+        )}
+        <Link href={`/contoh/${front.id}`} className="hp lompat [--jeda:0.2s] z-10 w-[44%]">
+          <SampulTemplate template={front} />
+        </Link>
+        {right && (
+          <Link
+            href={`/contoh/${right.id}`}
+            className="hp lompat [--jeda:0.45s] -ml-8 mb-3 w-[31%] sm:-ml-10"
           >
-            Kenapa Harus <span className="text-yellow-300">Ciptain?</span>
-          </motion.h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8 lg:gap-10 max-w-6xl mx-auto">
-            {[
-              {
-                icon: <ShieldCheck size={42} />,
-                title: "Lihat Sebelum Bayar",
-                desc: "Coba isi undanganmu dan lihat pratinjaunya dulu, tanpa daftar.",
-              },
-              {
-                icon: <Clock size={42} />,
-                title: "Cepat & Mudah",
-                desc: "Isi satu formulir dan pratinjaunya langsung berubah saat kamu mengetik.",
-              },
-              {
-                icon: <Wand2 size={42} />,
-                title: "Bisa Disesuaikan",
-                desc: "Ganti desain dan warna kapan saja, juga setelah undangan aktif.",
-              },
-              {
-                icon: <Globe size={42} />,
-                title: "Online & Siap Pakai",
-                desc: "Tamu cukup membuka link di HP, tanpa memasang aplikasi.",
-              },
-            ].map((feature, i) => (
-              <motion.div
-                key={i}
-                className="bg-white/10 rounded-3xl p-6 sm:p-8 backdrop-blur-md shadow-xl hover:shadow-2xl transition-all duration-300 hover:scale-105"
-                initial={{ opacity: 0, y: 30 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.6, delay: i * 0.1 }}
-              >
-                <div className="mb-4 flex justify-center text-yellow-300">{feature.icon}</div>
-                <h3 className="text-xl font-semibold mb-3">{feature.title}</h3>
-                <p className="text-blue-100 text-sm leading-relaxed">{feature.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* ================= FITUR ================= */}
-        <section className="w-full max-w-6xl px-4 sm:px-6 py-16 sm:py-20 md:py-24 text-center">
-          <motion.h2
-            className="text-2xl sm:text-3xl md:text-4xl font-bold text-gray-800 mb-10 sm:mb-12"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-          >
-            Fitur Unggulan <span className="text-blue-600">Ciptain</span>
-          </motion.h2>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 lg:gap-10">
-            {[
-              {
-                icon: <ClipboardList size={38} />,
-                title: "Link per Tamu",
-                desc: "Tempel daftar tamu sekaligus, lalu kirim undangan atas nama mereka.",
-              },
-              {
-                icon: <Smartphone size={38} />,
-                title: "Konfirmasi Kehadiran",
-                desc: "Lihat siapa yang hadir, berapa orang, dan baca ucapan mereka.",
-              },
-              {
-                icon: <Heart size={38} />,
-                title: "Peta & Amplop Digital",
-                desc: "Tamu bisa membuka lokasi acara dan mengirim tanda kasih langsung ke kalian.",
-              },
-            ].map((fitur, i) => (
-              <motion.div
-                key={i}
-                className="bg-white rounded-3xl p-6 sm:p-8 shadow-lg border border-gray-100 hover:shadow-2xl hover:-translate-y-2 transition-all duration-300"
-                initial={{ opacity: 0, y: 40 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ duration: 0.5, delay: i * 0.1 }}
-              >
-                <div className="mb-5 flex justify-center text-blue-600">{fitur.icon}</div>
-                <h3 className="text-lg font-semibold text-gray-800 mb-3">{fitur.title}</h3>
-                <p className="text-gray-600 text-sm leading-relaxed">{fitur.desc}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* ================= CARA ORDER ================= */}
-        <section className="w-full max-w-6xl px-4 sm:px-6 py-16 sm:py-20 md:py-24 text-center bg-gradient-to-b from-blue-700 via-blue-600 to-cyan-500 rounded-t-[4rem] shadow-inner mx-auto">
-          <motion.h2
-            className="text-2xl sm:text-3xl md:text-4xl font-bold text-white mb-12 sm:mb-16"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6 }}
-          >
-            Cara Order di <span className="text-yellow-300">Ciptain</span>
-          </motion.h2>
-
-          <div className="relative flex flex-col lg:flex-row items-center justify-center gap-10">
-            {[
-              {
-                icon: <ShoppingBag size={40} />,
-                title: "1. Pilih Template",
-                desc: "Lihat contohnya dan pilih desain yang paling cocok.",
-                color: "from-blue-400 to-blue-600",
-              },
-              {
-                icon: <Palette size={40} />,
-                title: "2. Isi Data Acara",
-                desc: "Tulis nama, tanggal, dan tempat sambil melihat pratinjaunya.",
-                color: "from-pink-400 to-pink-600",
-              },
-              {
-                icon: <Sparkles size={40} />,
-                title: "3. Bayar lewat WhatsApp",
-                desc: "Pilih paket, bayar dengan QRIS atau transfer, lalu admin memeriksanya.",
-                color: "from-yellow-400 to-yellow-600",
-              },
-              {
-                icon: <Share2 size={40} />,
-                title: "4. Kirim ke Tamu",
-                desc: "Undangan aktif, kirim ke tiap tamu dan pantau jawabannya.",
-                color: "from-green-400 to-green-600",
-              },
-            ].map((step, i, arr) => (
-              <Fragment key={i}>
-                {/* STEP CARD */}
-                <motion.div
-                  className="relative flex flex-col items-center w-full sm:max-w-md lg:max-w-xs"
-                  initial={{ opacity: 0, y: 40 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ duration: 0.6, delay: i * 0.15 }}
-                >
-                  {/*DESKTOP ARROW */}
-                  <div className="relative flex flex-col items-center w-full sm:max-w-md lg:max-w-xs">
-                    <div className="mb-5 flex items-center justify-center">
-                      <div
-                        className={`w-20 h-20 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center text-white shadow-lg`}
-                      >
-                        {step.icon}
-                      </div>
-                    </div>
-
-                    {/* DESKTOP ARROW → */}
-                    {i < arr.length - 1 && (
-                      <div
-                        className="
-                      hidden lg:flex
-                      absolute
-                      right-[-60px]
-                      top-1/2
-                      -translate-y-1/2
-                      text-yellow-300
-                    "
-                      >
-                        <svg width="40" height="20" viewBox="0 0 40 20" fill="none">
-                          <path
-                            d="M0 10H32M32 10L24 2M32 10L24 18"
-                            stroke="currentColor"
-                            strokeWidth="2.5"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                          />
-                        </svg>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* TEXT CARD */}
-                  <div
-                    className="bg-white rounded-3xl p-6 shadow-md border border-gray-100 
-                text-center w-full min-h-[170px] 
-                flex flex-col justify-center"
-                  >
-                    <h3 className="text-lg font-semibold text-gray-800 mb-2">{step.title}</h3>
-                    <p className="text-gray-600 text-sm leading-relaxed">{step.desc}</p>
-                  </div>
-                </motion.div>
-
-                {/* MOBILE ARROW ↓ */}
-                {i < arr.length - 1 && (
-                  <div className="lg:hidden my-6 flex flex-col items-center text-yellow-300">
-                    <motion.div
-                      animate={{ y: [0, 10, 0] }}
-                      transition={{
-                        duration: 1.4,
-                        repeat: Infinity,
-                        ease: "easeInOut",
-                      }}
-                    >
-                      <ArrowDown size={60} />
-                    </motion.div>
-                  </div>
-                )}
-              </Fragment>
-            ))}
-          </div>
-        </section>
-
-        {showScrollTop && (
-          <motion.button
-            type="button"
-            aria-label="Kembali ke atas"
-            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-            className="fixed bottom-24 md:bottom-8 right-4 sm:right-8 bg-blue-600 text-white flex h-12 w-12 items-center justify-center rounded-full shadow-lg hover:bg-blue-700 transition z-50"
-          >
-            <ArrowUp size={18} />
-          </motion.button>
+            <SampulTemplate template={right} />
+          </Link>
         )}
       </div>
-    </MotionConfig>
+    </div>
+  );
+}
+
+function ContohPesan() {
+  const message = guestMessage(null, {
+    name: "Budi Santoso",
+    couple: "Rani & Bagas",
+    link: "ciptain/u/rani-bagas/budi",
+  });
+  return (
+    <figure className="muncul rounded-[28px] bg-utama-muda p-5 sm:p-8">
+      <div className="ml-auto max-w-sm whitespace-pre-line rounded-[20px] rounded-br-md bg-[#d9fdd3] p-4 text-[15px] leading-relaxed shadow-sm">
+        {message}
+      </div>
+      <ul className="panel mt-5 divide-y">
+        {SAMPLE_GUESTS.map(([name, answer, coming]) => (
+          <li key={name} className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="min-w-0 font-semibold">{name}</span>
+            <span
+              className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-semibold ${
+                coming ? "bg-emerald-100 text-emerald-900" : "bg-[#e6edf3]"
+              }`}
+            >
+              {answer}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <figcaption className="mt-3 text-sm text-teks-soft">
+        Nama dan jawaban di atas contoh.
+      </figcaption>
+    </figure>
+  );
+}
+
+export default function Beranda({ viewer, templates, packages }) {
+  return (
+    <>
+      <section className="overflow-hidden">
+        <div className="wadah grid items-center gap-12 py-12 md:grid-cols-[1.05fr_1fr] md:gap-8 md:py-16">
+          <div>
+            <h1 className="max-w-xl text-[2.6rem] font-extrabold leading-[1.05] tracking-[-0.03em] sm:text-6xl">
+              Undangan pernikahan, siap dikirim lewat WhatsApp
+            </h1>
+            <p className="mt-5 max-w-lg text-lg leading-relaxed text-teks-soft">
+              Pilih desain, isi data acaramu, dan lihat hasilnya langsung. Setiap tamu menerima
+              undangan atas nama mereka sendiri.
+            </p>
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+              <Link href="/shop" className="btn btn-utama px-8">
+                Pilih template
+              </Link>
+              {viewer ? (
+                <Link href={viewer.isAdmin ? "/admin" : "/user"} className="btn btn-garis px-8">
+                  {viewer.isAdmin ? "Buka admin" : "Undangan saya"}
+                </Link>
+              ) : (
+                templates[0] && (
+                  <Link href={`/contoh/${templates[0].id}`} className="btn btn-garis px-8">
+                    Lihat contoh
+                  </Link>
+                )
+              )}
+            </div>
+            <p className="mt-5 text-teks-soft">
+              Coba gratis tanpa daftar.
+              {packages[0] && (
+                <>
+                  {" "}
+                  Aktifkan mulai{" "}
+                  <span className="whitespace-nowrap">{formatRupiah(packages[0].price)}</span>.
+                </>
+              )}
+            </p>
+          </div>
+          <Etalase templates={templates} />
+        </div>
+      </section>
+
+      <section className="border-t py-16 md:py-24">
+        <div className="wadah">
+          <h2 className="judul-bagian">Empat langkah sampai ke tamu</h2>
+          <ol className="mt-10 grid gap-8 md:grid-cols-4 md:gap-6">
+            {STEPS.map(([title, text], i) => (
+              <li key={title} className="muncul relative flex gap-4 md:block">
+                {i < STEPS.length - 1 && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-[23px] top-14 h-[calc(100%-1.75rem)] border-l-4 border-dotted border-slime md:left-16 md:top-[22px] md:h-0 md:w-[calc(100%-3.5rem)] md:border-l-0 md:border-t-4"
+                  />
+                )}
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-slime text-lg font-bold shadow-[inset_0_-4px_0_#2ba5ea]">
+                  {i + 1}
+                </span>
+                <div>
+                  <h3 className="text-lg md:mt-4">{title}</h3>
+                  <p className="mt-1 text-teks-soft">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="border-t py-16 md:py-24">
+        <div className="wadah grid items-center gap-10 md:grid-cols-2 md:gap-16">
+          <div>
+            <h2 className="judul-bagian">Satu link untuk satu tamu</h2>
+            <p className="mt-4 text-lg leading-relaxed text-teks-soft">
+              Tempel daftar tamu dari Excel atau catatan. Pesan WhatsApp-nya sudah berisi nama dan
+              link mereka, jadi kamu tinggal menekan kirim. Jawaban hadir dan ucapan masuk ke
+              halamanmu.
+            </p>
+            <ul className="mt-6 space-y-4">
+              <li className="flex gap-3">
+                <MapPin className="mt-0.5 shrink-0 text-utama" aria-hidden="true" />
+                Tombol peta langsung membuka Google Maps ke tempat acara.
+              </li>
+              <li className="flex gap-3">
+                <Wallet className="mt-0.5 shrink-0 text-utama" aria-hidden="true" />
+                Amplop digital dikirim tamu langsung ke rekening atau e-wallet kalian.
+              </li>
+            </ul>
+          </div>
+          <ContohPesan />
+        </div>
+      </section>
+
+      {packages.length > 0 && (
+        <section className="border-t bg-latar py-16 md:py-24">
+          <div className="wadah">
+            <h2 className="judul-bagian">Harga paket</h2>
+            <p className="mt-3 text-lg text-teks-soft">
+              Sekali bayar per undangan. Semua desain bisa dipakai di paket mana pun.
+            </p>
+            <div className="mt-8 grid gap-4 md:grid-cols-3">
+              {packages.map((plan) => (
+                <div key={plan.id} className="muncul panel p-6">
+                  <KartuPaket plan={plan} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      <section className="border-t py-16 md:py-24">
+        <div className="wadah grid gap-8 md:grid-cols-[1fr_1.6fr] md:gap-16">
+          <h2 className="judul-bagian">Yang sering ditanyakan</h2>
+          <div className="divide-y border-y">
+            {QUESTIONS.map(([question, answer]) => (
+              <details key={question} className="group py-1">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+                  {question}
+                  <ArrowRight
+                    size={20}
+                    aria-hidden="true"
+                    className="shrink-0 text-utama transition-transform group-open:rotate-90"
+                  />
+                </summary>
+                <p className="max-w-prose pb-5 leading-relaxed text-teks-soft">{answer}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="wadah pb-16 md:pb-24">
+        <div className="flex flex-col items-center gap-6 rounded-[32px] bg-teks px-6 py-10 text-center text-white sm:flex-row sm:px-12 sm:text-left">
+          <Maskot pose="slime-sapa" className="w-36 shrink-0" />
+          <div className="flex-1">
+            <h2 className="text-2xl sm:text-3xl">Masih ragu? Tanya dulu</h2>
+            <p className="mt-2 text-[#c9dbe9]">Admin membalas lewat WhatsApp.</p>
+          </div>
+          <a
+            href={whatsappLink(ADMIN_WA, "Halo Admin, saya mau bertanya tentang undangan digital.")}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-utama"
+          >
+            <FaWhatsapp size={20} aria-hidden="true" /> Tanya admin
+          </a>
+        </div>
+      </section>
+    </>
   );
 }

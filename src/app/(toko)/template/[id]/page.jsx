@@ -34,24 +34,25 @@ export default async function TemplateDetail({ params }) {
     <div className="wadah py-8 md:py-12">
       <Link
         href="/shop"
-        className="inline-flex min-h-[44px] items-center gap-2 font-medium text-gray-600 hover:text-utama"
+        className="inline-flex min-h-[44px] items-center gap-2 font-medium text-teks-soft hover:text-utama"
       >
         <ArrowLeft size={18} aria-hidden="true" /> Semua template
       </Link>
 
       <div className="mt-4 grid gap-8 md:grid-cols-[minmax(0,340px)_1fr] md:gap-14">
-        <SampulTemplate
-          template={template}
-          className="mx-auto max-w-[300px] rounded-[2rem] border border-gray-100 shadow-lg md:max-w-none"
-        />
+        <div className="hp mx-auto w-full max-w-[290px] self-start md:max-w-none">
+          <SampulTemplate template={template} />
+        </div>
 
         <div className="md:pt-6">
-          <p className="text-gray-600">
+          <p className="text-teks-soft">
             {[template.category, template.subcategory].filter(Boolean).join(", ")}
           </p>
-          <h1 className="mt-1 text-3xl font-extrabold md:text-4xl">{template.name}</h1>
+          <h1 className="mt-1 text-3xl font-extrabold tracking-tight md:text-4xl">
+            {template.name}
+          </h1>
           {template.description && (
-            <p className="mt-5 max-w-prose whitespace-pre-line text-gray-600">
+            <p className="mt-5 max-w-prose whitespace-pre-line text-teks-soft">
               {template.description}
             </p>
           )}
@@ -70,13 +71,21 @@ export default async function TemplateDetail({ params }) {
             />
           </div>
 
-          <p className="mt-6 text-gray-600">
-            Pilihan warna:{" "}
-            {DESIGNS[template.design].palettes.map((key) => PALETTES[key].name).join(", ")}.
-          </p>
+          <h2 className="mt-9 text-lg">Pilihan warna</h2>
+          <ul className="mt-3 grid max-w-md grid-cols-3 gap-4">
+            {DESIGNS[template.design].palettes.map((key) => (
+              <li key={key} className="text-sm font-medium">
+                <SampulTemplate
+                  template={{ name: PALETTES[key].name, design: template.design, palette: key }}
+                  className="mb-2 rounded-xl border"
+                />
+                {PALETTES[key].name}
+              </li>
+            ))}
+          </ul>
 
-          <h2 className="mt-8 text-lg">Caranya</h2>
-          <ol className="mt-3 max-w-prose list-decimal space-y-2 pl-5 text-gray-600">
+          <h2 className="mt-9 text-lg">Caranya</h2>
+          <ol className="mt-3 max-w-prose list-decimal space-y-2 pl-5 text-teks-soft">
             <li>
               Isi nama, tanggal, dan tempat acara. Pratinjaunya langsung terlihat, belum perlu
               daftar.
@@ -100,14 +109,14 @@ export default async function TemplateDetail({ params }) {
       </div>
 
       {packages.length > 0 && (
-        <section className="mt-14">
+        <section className="mt-16">
           <h2 className="text-2xl">Harga paket</h2>
-          <p className="mt-1 text-gray-600">
+          <p className="mt-1 text-teks-soft">
             Berlaku untuk semua template. Sekali bayar per undangan.
           </p>
           <div className="mt-5 grid gap-4 md:grid-cols-3">
             {packages.map((plan) => (
-              <div key={plan.id} className="panel p-5">
+              <div key={plan.id} className="panel p-6">
                 <KartuPaket plan={plan} />
               </div>
             ))}

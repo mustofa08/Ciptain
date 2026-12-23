@@ -14,14 +14,16 @@ const SOCIALS = [
 export default async function TokoLayout({ children }) {
   const viewer = await getViewer();
   return (
-    <div className="flex min-h-screen flex-col bg-gradient-to-b from-blue-50 via-white to-blue-100 pb-[60px] md:pb-0">
+    <div className="flex min-h-screen flex-col pb-[60px] md:pb-0">
       <Navbar signedIn={!!viewer} isAdmin={!!viewer?.isAdmin} />
       <main className="flex-1">{children}</main>
-      <footer className="border-t bg-white py-8 text-gray-600">
+      <footer className="border-t bg-white py-10">
         <div className="wadah flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <Logo />
-            <p className="mt-2">© {new Date().getFullYear()} Ciptain. Menciptakan Kesan Digital</p>
+            <p className="mt-2 text-teks-soft">
+              © {new Date().getFullYear()} Ciptain. Undangan pernikahan digital.
+            </p>
           </div>
           <div className="flex flex-wrap gap-x-6">
             {SOCIALS.map(({ label, href, icon: Icon }) => (

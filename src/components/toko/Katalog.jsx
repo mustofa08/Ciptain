@@ -59,27 +59,20 @@ export default function Katalog({
   const isFiltered = !!search || category !== ALL || subcategory !== ALL || onlyFavorites;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:px-8">
-      <div className="mb-8 text-center">
-        <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl md:text-5xl">
-          Jelajahi Template{" "}
-          <span className="bg-gradient-to-r from-blue-600 to-cyan-500 bg-clip-text text-transparent">
-            Ciptain
-          </span>
-        </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-gray-600 md:text-lg">
-          Isi datamu dan lihat pratinjaunya tanpa perlu daftar.
-          {startPrice && ` Harga mulai ${formatRupiah(startPrice)} per undangan, desain apa pun.`}
-        </p>
-      </div>
+    <div className="wadah py-10 md:py-14">
+      <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">Template undangan</h1>
+      <p className="mt-2 max-w-2xl text-teks-soft md:text-lg">
+        Isi datamu dan lihat pratinjaunya tanpa perlu daftar.
+        {startPrice && ` Harga mulai ${formatRupiah(startPrice)} per undangan, desain apa pun.`}
+      </p>
 
-      <div className="mb-10 rounded-2xl border border-white/40 bg-white/80 p-4 shadow-lg sm:px-6">
+      <div className="mb-10 mt-7">
         <div className="flex flex-col gap-4 md:flex-row md:items-center">
           <div className="relative w-full md:max-w-sm">
             <Search
               size={18}
               aria-hidden="true"
-              className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500"
+              className="absolute left-4 top-1/2 -translate-y-1/2 text-teks-soft"
             />
             <input
               type="search"
@@ -137,7 +130,7 @@ export default function Katalog({
       </div>
 
       {shown.length > 0 ? (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-6 md:grid-cols-4 lg:grid-cols-5">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8 lg:grid-cols-4">
           {shown.map((template) => (
             <TemplateCard
               key={template.id}
